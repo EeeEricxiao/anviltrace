@@ -1,0 +1,10 @@
+{
+  "event": "S770190",
+  "history_sha256": "48abfca82c30647dce9e47f45c0b21b31a5e785fbdb450581c1f79992ff4979d",
+  "issue_utc": "2018-07-29T20:40:00",
+  "model": "main-4357.safetensors",
+  "origin": 12,
+  "sha256": "a354f1aae71c639a5b168c91764f9641e055755d60634fdc32684cb9826aa45d",
+  "source": "SEVIR VIL, validation split. Veillette, Samsi and Mattioli (2020).",
+  "url": "https://registry.opendata.aws/sevir/"
+}

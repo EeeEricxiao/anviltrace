@@ -13,10 +13,13 @@ license-files = ["LICENSE"]
 authors = [{name = "EeeEricxiao"}]
 dependencies = ["numpy>=1.26", "torch>=2.6", "safetensors>=0.5"]
 
+[project.scripts]
+anviltrace = "anviltrace.cli:main"
+
 [project.optional-dependencies]
 cuda = ["cuda-bindings>=12.8,<14"]
 data = ["h5py>=3.12", "zstandard>=0.23"]
-study = ["opencv-python-headless>=4.11", "scipy>=1.14"]
+study = ["opencv-python-headless>=4.11", "h5py>=3.12", "zstandard>=0.23"]
 dev = ["pytest>=8", "ruff==0.17.8", "playwright>=1.54"]
 
 [project.urls]

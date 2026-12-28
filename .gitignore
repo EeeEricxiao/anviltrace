@@ -19,5 +19,6 @@ scratch/
 *.pt
 *.pkl
 *.safetensors
+!src/anviltrace/assets/main-4357.safetensors
 CATALOG.csv
 runs/
