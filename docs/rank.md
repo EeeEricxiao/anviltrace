@@ -50,3 +50,20 @@ This counts sampled instants, including gaps. It is not a continuous storm durat
 ## Tests
 
 [Independent enumeration](../tests/test_arrival.py) integrates the uniform ranks for every one of the $2^{11}$ refresh patterns in a 12-step example. It checks all prefix probabilities, counts and second moments. Other tests cover Monte Carlo paths, finite differences, endpoints, shape validation and ordered levels. [Device tests](../tests/test_cuda.py) compare values and first derivatives, including flat segments, zero and unit probabilities, unusual strides and a nondefault CUDA stream.
+
+
+## Counts and consecutive runs without sampling
+
+A cell can exceed a threshold three times with two gaps, or for three consecutive scans. [Both queries](../src/anviltrace/spells.py) can be evaluated under the same rank process without drawing paths.
+
+For one threshold, sort all $T$ values $p_t$ and insert 0 and 1. These cut points split the possible ranks into $T+1$ bands. Keep zero-width bands on ties. For each scan $t$, every rank in a given nonempty band yields the same hit indicator. Write $w_b$ for the width of band $b$ and $D_{b,j}$ for the joint mass of band $b$ and a discrete state $j$. Begin in state 0 with mass $w_b$. Before applying the next hit indicator, propagate
+
+$$
+D'_{b,j}=r_t D_{b,j}+(1-r_t)w_b\sum_c D_{c,j}.
+$$
+
+For counts, increment $j$ on hits and leave it unchanged on misses. After the final scan, sum out the rank bands to get the probability of each possible count. For an uninterrupted run of length $L$, increment $j$ on hits and reset to zero on misses. Record and remove mass as soon as it reaches state $L$. Its cumulative sum gives the chance of having completed such a run by each lead. Only future scans within the chosen window count.
+
+The computation costs $O(T^3)$ for the full count distribution and $O(T^2 L)$ for a run query after sorting. The code targets selected cells. The dedicated $O(T^2)$ arrival computation used over whole grids is the special case $L=1$. Compact implementations agree with enumeration of all combinations of resets and per-segment rank intervals on [small examples](../tests/test_spells.py). Away from ties, the sorted-width representation also supports derivatives.
+
+These are probabilities implied by the fitted process. The training objective and primary study address single scans and first hits. A good score on those outcomes alone does not establish calibration for runs.
