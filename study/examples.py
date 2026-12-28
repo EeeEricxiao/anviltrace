@@ -34,7 +34,9 @@ def make(root, output):
         event = events[i]
         origin = ORIGINS[0]
         x, y = split_case(values[i], origin)
+        raw = source.decode(source.record(root, source.ALL[event.shard - 1], event.index))
         info = {
+            "raw": source.digest(source.hwc(raw)),
             "id": event.tag,
             "group": event.kind,
             "first": event.first.isoformat(),

@@ -1,0 +1,58 @@
+[
+  {
+    "clip": "1fce01c82279a6005b33a0065c9c659503177f97612e2bbc15724b6e4d85ee68",
+    "coverage_160": 245,
+    "first": "2018-07-29T19:40:00",
+    "future": "2d6b3c05a2b62d77e92d8d6488b7906b61271e0ac866d36fc83f6e36f3fb0bf9",
+    "group": "Hail",
+    "history": "48abfca82c30647dce9e47f45c0b21b31a5e785fbdb450581c1f79992ff4979d",
+    "id": "S770190",
+    "index": 29,
+    "issue": "2018-07-29T20:40:00",
+    "origin": 12,
+    "raw": "dc91f8dca532b284ea8ec1d009f68e39c5a3814c6c2085f7df1e3ddae9b7eb40",
+    "shard": 4
+  },
+  {
+    "clip": "6146fe1372fb70e0b38abbc9c1497a8fad06db559fbe4322b6341ef5ab53367f",
+    "coverage_160": 360,
+    "first": "2018-08-21T00:20:00",
+    "future": "6622b0fcef44843f6ad8add9eb3ee12cc32d4484b67e6379c01ab7888586e2e9",
+    "group": "Flash Flood",
+    "history": "c503c9eb637b56088f2f1b73b20af999d438c4fd60cae5b3039eef5c620d0c2e",
+    "id": "S782022",
+    "index": 454,
+    "issue": "2018-08-21T01:20:00",
+    "origin": 12,
+    "raw": "c839313b2e4ca3aaa6cc95d761933ddfdca71e96f6369a4527f441de9ba19614",
+    "shard": 4
+  },
+  {
+    "clip": "c45a0b79a93b8c364580d81dc8d86ad2489714dce9541b66dc38ecf690b9b6b8",
+    "coverage_160": 429,
+    "first": "2018-10-06T16:45:00",
+    "future": "849e24311f557e3042b6bdae45f259833dbfcd0f893359c70aa7e030d5bb2336",
+    "group": "Thunderstorm Wind",
+    "history": "7999b114b98b86612eabe16a85964bd45b0eca50487be4cd803749d914b4a4d5",
+    "id": "S784389",
+    "index": 545,
+    "issue": "2018-10-06T17:45:00",
+    "origin": 12,
+    "raw": "2a6462bc7b4ec621cce89c848aed16ef01fbd3d9c1682fc5b341f447092f92a0",
+    "shard": 4
+  },
+  {
+    "clip": "8f0c86a5db69a9a0ca474379313ddf3df1213c29a45f621693ac58638bbd667c",
+    "coverage_160": 571,
+    "first": "2018-08-30T21:35:00",
+    "future": "1ef1748e2978beaef47b53d0baf48181e6517e7b8828ec6ac4ca07b1bce6bee1",
+    "group": "Lightning",
+    "history": "32bbf2a30566565c6e537d0f8d1c9c6b68d91f4e90a9c3745c8534efc0cb5c25",
+    "id": "S771220",
+    "index": 417,
+    "issue": "2018-08-30T22:35:00",
+    "origin": 12,
+    "raw": "29edf6a84ee74475890025739a212cb267f46b625a1a4f9e376b526e84632c7f",
+    "shard": 4
+  }
+]
