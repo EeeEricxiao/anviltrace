@@ -25,3 +25,11 @@ Event type, coordinates, timestamps, episode IDs, future metadata and derived fu
 ## Separation of development and measurement
 
 Architecture, optimization, operating choices and controls are developed on the first two splits. Freeze the final study protocol, model and measurement programs before downloading the 2019 VIL scans. Report deviations, if any, separately. The public catalog already contains metadata on all three splits. Its per-event minima and maxima are not used to design the test population.
+
+## A second population
+
+The [transfer inventory](records/transfer.csv) covers the last random-event VIL object in the same SEVIR release. Exclude 736 September records by center time to separate this panel from the storm test set. Of the remaining 1,503 entries, 37 have nonzero missing fraction. All 1,466 complete sequences have regular nominal five-minute offsets. They span October and November 2019, 184 distinct center timestamps and 58 UTC dates. The file's name ends in `1231` but the catalog lists no December rows in this object.
+
+Each scored location and time is distinct. There are only 1,455 distinct string IDs in these 1,466 records. Key samples by HDF5 file and index, retain duplicate labels, and cluster scores by time. The catalog time for a random record may include seconds. Interpret relative lead time instead of treating the listed center as an exact radar acquisition timestamp.
+
+Apply the same models, thresholds, origins and measures with **no new fitting**. Report separately. This is a shift in season and selection policy together. Random locations in SEVIR favor high VIL and the benchmark cannot attribute a difference to either factor in isolation.

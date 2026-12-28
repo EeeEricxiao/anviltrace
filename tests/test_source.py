@@ -160,7 +160,7 @@ def test_range_and_conditional_get(monkeypatch):
     def serve(req, timeout):
         assert req.get_header("Range") == "bytes=2-4"
         assert req.get_header("If-match") == '"test"'
-        response.read = lambda count: payload[:count]
+        response.read1 = io.BytesIO(payload).read1
         return Reply()
 
     monkeypatch.setattr(source.urllib.request, "urlopen", serve)
@@ -183,3 +183,42 @@ def test_range_and_conditional_get(monkeypatch):
         source.fetch("unknown", "test", 10, 1, 2)
     with pytest.raises(ValueError):
         source.fetch("CATALOG.csv", "test", 10, -1, 2)
+
+
+def test_transfer_preserves_different_records_with_the_same_label():
+    f = Path(__file__).resolve().parents[1] / "study" / "records" / "transfer.csv"
+    assert (
+        source.digest(f.read_bytes())
+        == "768e37ec57f3852aafa9597b77bc6abe8a0aef8d6ea3fabcc1aff370252626b7"
+    )
+    with f.open("r", encoding="ascii", newline="") as stream:
+        cases = [r for r in csv.DictReader(stream) if r["split"] == "transfer"]
+    assert len({r["id"] for r in cases}) == 1455
+    assert len(cases) == len({r["index"] for r in cases}) == 1466
+    assert len({r["first_utc"] for r in cases}) == 184
+    row = metadata()
+    row.update(
+        file_name=source.TRANSFER.key,
+        id="R19101910027435",
+        episode_id="",
+        time_utc="2019-10-19 10:02:05",
+    )
+    first = panel.classify(row)
+    assert first.split == "transfer" and first.shard == 7
+    assert first.tag == "R19101910027435-0013"
+    row["file_index"] = "29"
+    assert panel.classify(row).tag != first.tag
+    row["time_utc"] = "2019-09-01 01:30:00"
+    assert panel.classify(row).split == "outside"
+
+
+def test_slow_body_budget(monkeypatch):
+    fake = io.BytesIO(b"abc")
+    fake.headers = {"ETag": '"test"'}
+    fake.url = source.BASE + "CATALOG.csv"
+    fake.status = 200
+    ts = iter([0.0, 151.0])
+    monkeypatch.setattr(source.time, "monotonic", lambda: next(ts))
+    monkeypatch.setattr(source.urllib.request, "urlopen", lambda *a, **k: fake)
+    with pytest.raises(TimeoutError):
+        source.fetch("CATALOG.csv", "test", 3, attempts=1)

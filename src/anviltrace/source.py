@@ -1,4 +1,4 @@
-"""Read the Storm Events subset of the SEVIR VIL archive with bounded memory.
+"""Read selected SEVIR VIL archives with bounded memory.
 
 The source objects are uncompressed, row-contiguous HDF5. Store each record
 losslessly in time-major order and keep both HDF5 bookends. Replaying a shard
@@ -43,11 +43,12 @@ class Shard:
     count: int
     length: int
     etag: str
+    family: str = "STORMEVENTS"
 
     @property
     def key(self):
         year, dates = self.label.split("-", 1)
-        return f"vil/{year}/SEVIR_VIL_STORMEVENTS_{year}_{dates}.h5"
+        return f"vil/{year}/SEVIR_VIL_{self.family}_{year}_{dates}.h5"
 
     @property
     def tail(self):
@@ -62,7 +63,11 @@ SHARDS = (
     Shard("2019-0101_0630", 851, 6148780350, "6d6aa64570442bcdc542e5a17b38ef97-733"),
     Shard("2019-0701_1231", 541, 3908920610, "7ad3bee3d643e24caf95943a91c0d74e-466"),
 )
-BY_NAME = {s.key: s for s in SHARDS}
+TRANSFER = Shard(
+    "2019-0901_1231", 2239, 16177589614, "2e79e0247dcc133c0d44c4c8cea755c5-1929", "RANDOMEVENTS"
+)
+ALL = (*SHARDS, TRANSFER)
+BY_NAME = {s.key: s for s in ALL}
 
 
 def digest(data):
@@ -106,7 +111,8 @@ def fetch(key, etag, size, start=0, stop=None, attempts=6):
     req = urllib.request.Request(BASE + key, headers=headers)
     for attempt in range(attempts):
         try:
-            with urllib.request.urlopen(req, timeout=100) as res:
+            deadline = time.monotonic() + 150
+            with urllib.request.urlopen(req, timeout=45) as res:
                 if res.url != req.full_url or res.status != (206 if partial else 200):
                     raise ValueError("unexpected response")
                 if res.headers.get("ETag") != tag:
@@ -116,10 +122,19 @@ def fetch(key, etag, size, start=0, stop=None, attempts=6):
                     and res.headers.get("Content-Range") != f"bytes {start}-{end - 1}/{size}"
                 ):
                     raise ValueError("unrecognized byte range")
-                wire = res.read(end - start + 1)
+                wire = bytearray()
+                while len(wire) <= end - start:
+                    # Per-socket timeouts alone allow a trickling response to
+                    # hold a worker indefinitely. Check between buffered reads.
+                    if time.monotonic() > deadline:
+                        raise TimeoutError("slow object range")
+                    chunk = res.read1(min(1 << 20, end - start + 1 - len(wire)))
+                    if not chunk:
+                        break
+                    wire.extend(chunk)
                 if len(wire) != end - start:
                     raise OSError("short body")
-                return wire
+                return bytes(wire)
         except (OSError, EOFError, http.client.IncompleteRead) as exc:
             if isinstance(exc, urllib.error.HTTPError) and exc.code not in {
                 408,
@@ -137,7 +152,7 @@ def fetch(key, etag, size, start=0, stop=None, attempts=6):
     raise RuntimeError("empty attempt budget")
 
 
-def catalog(root, download=False):
+def catalog(root, download=False, *, transfer=False):
     f = root / "CATALOG.csv"
     if not f.exists() and download:
         raw = fetch("CATALOG.csv", CATALOG_TAG, CATALOG_SIZE)
@@ -146,20 +161,25 @@ def catalog(root, download=False):
         write(f, raw)
     if f.stat().st_size != CATALOG_SIZE or digest(f.read_bytes()) != CATALOG_SHA:
         raise ValueError("invalid SEVIR catalog")
+    shards = (TRANSFER,) if transfer else SHARDS
+    names = {s.key for s in shards}
     with f.open(encoding="utf-8", newline="") as records:
         rows = [
-            r for r in csv.DictReader(records) if r["img_type"] == "vil" and r["id"].startswith("S")
+            r for r in csv.DictReader(records) if r["img_type"] == "vil" and r["file_name"] in names
         ]
-    if len(rows) != sum(s.count for s in SHARDS) or len({r["id"] for r in rows}) != len(rows):
-        raise ValueError("unexpected storm population")
+    if len(rows) != sum(s.count for s in shards):
+        raise ValueError("unexpected population")
+    if not transfer and len({r["id"] for r in rows}) != len(rows):
+        raise ValueError("unexpected storm identifier collision")
+    pattern = r"R[0-9]{14}" if transfer else r"S[0-9]{6}"
     rows.sort(key=lambda r: (r["file_name"], int(r["file_index"])))
     for (key, pos), r in zip(
-        ((s.key, i) for s in SHARDS for i in range(s.count)), rows, strict=True
+        ((s.key, i) for s in shards for i in range(s.count)), rows, strict=True
     ):
         if (
             r["file_name"] != key
             or int(r["file_index"]) != pos
-            or not re.fullmatch("S[0-9]{6}", r["id"])
+            or not re.fullmatch(pattern, r["id"])
             or (r["size_x"], r["size_y"]) != ("384", "384")
         ):
             raise ValueError("catalog index mismatch")
@@ -342,17 +362,19 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("action", choices=("catalog", "inspect", "fetch", "verify"))
     p.add_argument("root", type=Path)
-    p.add_argument("--shards", type=int, nargs="+", choices=range(1, 7), default=[1])
+    p.add_argument("--shards", type=int, nargs="+", choices=range(1, 8), default=[1])
     p.add_argument("--workers", type=int, choices=range(1, 7), default=3)
     p.add_argument("--group", type=int, choices=range(1, 9), default=4)
     args = p.parse_args()
     live = args.action != "verify"
     rows = catalog(args.root, live)
+    if 7 in args.shards:
+        rows.extend(catalog(args.root, transfer=True))
     if args.action == "catalog":
-        print(len(rows), "VIL storm events")
+        print(len(rows), "selected VIL records")
         return
     for idx in dict.fromkeys(args.shards):
-        shard = SHARDS[idx - 1]
+        shard = ALL[idx - 1]
         ids = [r["id"] for r in rows if r["file_name"] == shard.key]
         head, tail = bookends(args.root, shard, ids, live)
         print(shard.label, "HDF5 layout and IDs verified", len(ids), flush=True)
