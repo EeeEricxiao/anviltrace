@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import http.client
 import io
 import os
 import re
@@ -69,7 +70,7 @@ def digest(data):
 
 
 def write(path, data):
-    """Atomic create with no clobber. The local cache needs hard-link support."""
+    """Atomic create with no clobber on Windows and POSIX filesystems."""
     path.parent.mkdir(exist_ok=True, parents=True)
     if path.exists():
         if path.stat().st_size != len(data) or path.read_bytes() != data:
@@ -80,7 +81,11 @@ def write(path, data):
         try:
             out.write(data)
             out.close()
-            os.link(tmp, path)
+            if os.name == "nt":
+                # Windows rename fails rather than replacing an existing target.
+                tmp.rename(path)
+            else:
+                os.link(tmp, path)
         finally:
             out.close()
             tmp.unlink(missing_ok=True)
@@ -115,7 +120,7 @@ def fetch(key, etag, size, start=0, stop=None, attempts=6):
                 if len(wire) != end - start:
                     raise OSError("short body")
                 return wire
-        except (OSError, EOFError) as exc:
+        except (OSError, EOFError, http.client.IncompleteRead) as exc:
             if isinstance(exc, urllib.error.HTTPError) and exc.code not in {
                 408,
                 429,
