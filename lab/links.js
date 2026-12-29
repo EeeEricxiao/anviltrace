@@ -65,6 +65,69 @@ const ViewsURL = (() => {
     }
     return { state, idx, invalid };
   }
+  function peak(query) {
+    let invalid = false;
+    function get(key, accept, fallback) {
+      const entries = query.getAll(key);
+      if (!entries.length) return fallback;
+      if (entries.length !== 1 || !accept(entries[0])) {
+        invalid = true;
+        return fallback;
+      }
+      return entries[0];
+    }
+    const choice = (key, items) => get(key, (v) => items.includes(v), items[0]);
+    const number = (key, lo, hi, backup) =>
+      Number(
+        get(
+          key,
+          (v) =>
+            Number.isInteger(Number(v)) &&
+            String(Number(v)) === v &&
+            Number(v) >= lo &&
+            Number(v) <= hi,
+          String(backup),
+        ),
+      );
+    const state = {
+      mode: choice("tilt", ["context", "global", "demo"]),
+      power: number("power", -24, 24, -16),
+      field: choice("field", ["delta", "tilted", "raw"]),
+      measure: choice("metric", ["by", "point", "first", "run", "count"]),
+      seed: number("draw", 0, 65535, 0),
+      count: number("count", 0, 12, 0),
+    };
+    if (invalid) return { ...peak(new URLSearchParams()), invalid: true };
+    return { state, invalid };
+  }
+  function peakLink(location, config, selection, state, cn, option) {
+    const url = new URL(
+      link(
+        location,
+        config,
+        selection,
+        {
+          ...state,
+          method: "learned",
+          mode: "by",
+          fixed: config.retention / 100,
+        },
+        cn,
+      ),
+    );
+    for (const [key, value] of Object.entries({
+      tilt: option.mode,
+      power: option.power,
+      field: option.field,
+      metric: option.measure,
+      draw: option.seed,
+      count: option.count,
+    }))
+      url.searchParams.set(key, value);
+    if (peak(url.searchParams).invalid) throw new Error("Invalid peak view");
+    url.hash = "peak";
+    return url.href;
+  }
   function available(protocol, selection) {
     return (
       ["https:", "http:"].includes(protocol) &&
@@ -191,6 +254,8 @@ const ViewsURL = (() => {
   return Object.freeze({
     study,
     studyLink,
+    peak,
+    peakLink,
     available,
     read,
     link,

@@ -17,6 +17,7 @@
 <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v5q0 2 2 2h12q2 0 2-2v-5"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M9.5 14.5l5-5M10 6l2-2a5.65 5.65 0 0 1 8 8l-2 2m-4 4l-2 2a5.65 5.65 0 0 1-8-8l2-2"/></symbol>
 <symbol id="i-ext" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
 <symbol id="i-probe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
@@ -32,6 +33,7 @@
     <a class="brand" href="#lab" aria-label="AnvilTrace">{{LOGO}}<span>AnvilTrace</span></a>
     <nav aria-label="AnvilTrace">
       <a data-tab="lab" href="#lab" data-zh="雷达回放" aria-current="page">Radar lab</a>
+      <a data-tab="peak" href="#peak" data-zh="峰值实验">Peak lab</a>
       <a data-tab="study" href="#study" data-zh="实测结果">Study</a>
       <a data-tab="method" href="#method" data-zh="模型原理">Method</a>
     </nav>
@@ -44,8 +46,7 @@
 </header>
 <main class="wrap">
 <noscript>Enable JavaScript to run this model. 请启用 JavaScript 运行模型。</noscript>
-<section data-page="lab" id="lab">
-  <h1 class="sr" data-zh="AnvilTrace 历史雷达回放">AnvilTrace historical radar lab</h1>
+<div id="issue-tools">
   <div class="toolbar">
     <div class="fields">
       <label class="field" id="archive-wrap"><span data-zh="历史事件">SEVIR event</span><select id="archive"><option>S770190</option></select><svg class="icon"><use href="#i-chevron"/></svg></label>
@@ -64,11 +65,16 @@
           <button id="share" data-zh="当前视图链接" hidden>Link to this view</button>
         </div>
       </details>
+      <button type="button" id="peak-csv" class="border-button" hidden disabled><svg class="icon"><use href="#i-down"/></svg>CSV</button>
+      <button type="button" id="peak-share" class="border-button" hidden disabled><svg class="icon"><use href="#i-link"/></svg><span data-zh="复制视图">Share view</span></button>
     </div>
   </div>
   <div id="view-alert" class="alert" role="status" hidden><span data-zh="回放参数无效，已恢复默认视图。">Invalid view settings. Restored the defaults.</span><button id="dismiss-alert" data-zh="关闭">Dismiss</button></div>
   <div id="error" class="alert" role="alert" hidden><span id="reason"></span><button id="retry" data-zh="重试">Retry</button></div>
   <div class="selection-note" id="selection-note" hidden></div>
+</div>
+<section data-page="lab" id="lab">
+  <h1 class="sr" data-zh="AnvilTrace 历史雷达回放">AnvilTrace historical radar lab</h1>
   <div class="workspace">
     <section class="maps" aria-labelledby="map-heading">
       <h2 id="map-heading" class="sr" data-zh="实测回波和模型预测">Recorded scans and predictions</h2>
@@ -164,6 +170,7 @@
     <div id="model-note" class="model-note"></div>
   </section>
 </section>
+<section data-page="peak" id="peak" hidden>{{PEAK}}</section>
 <section data-page="study" id="study" hidden>{{STUDY}}</section>
 <section data-page="method" id="method" hidden>{{GUIDE}}</section>
 </main>
@@ -173,6 +180,7 @@
 </footer>
 <dialog id="revisit" aria-labelledby="revisit-title">
    <div class="dialog-head"><h2 id="revisit-title" data-zh="当前视图链接">Link to this view</h2><button id="cancel-revisit" class="icon-button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+   <p id="revisit-peak" hidden data-zh="打开链接会恢复同一公开样例、格点、调整方式和抽样轨迹。">The link restores the public clip, cell, adjustment and sampled paths.</p>
    <p id="revisit-study" hidden data-zh="打开链接会恢复评估页的样本、评分对象、对照方法和当前选区。">Open this link to restore the study panel, outcome, reference and selections.</p>
     <p id="revisit-lab" data-zh="打开链接会重放同一条公开记录，并恢复所选格点、时刻、阈值和时间关系。">Open this link to replay the same public clip, cell, lead, threshold and rank settings.</p>
    <input id="view-link" aria-labelledby="revisit-title" readonly dir="ltr">

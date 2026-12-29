@@ -15,6 +15,7 @@ from anviltrace import source
 from anviltrace.formats import split_case
 from anviltrace.predict import asset, manifest
 from study import casebook
+from study.peak import lock as peak_lock
 
 from . import export, fetch, report
 from .compile import ROOT
@@ -86,6 +87,8 @@ def build(module, examples, output, *, development=False):
             "trace.js",
             "links.js",
             "spells.js",
+            "peak.js",
+            "peak-view.js",
             "study.js",
             "app.js",
         ]
@@ -96,7 +99,14 @@ def build(module, examples, output, *, development=False):
     fit = json.loads((ROOT / "study" / "records" / "fit.json").read_bytes())
     if manifest()["sha256"] != fit["weights"]["main-4357"]:
         raise ValueError("lab and retention calibration refer to different fits")
+    peak_lock.check()
+    correction_bytes = (ROOT / "study" / "peak" / "records" / "fit.json").read_bytes()
+    correction = json.loads(correction_bytes)
     config = {
+        "peakFit": source.digest(correction_bytes),
+        "peak": {
+            key: value["final"]["coefficients"] for key, value in correction["adjustments"].items()
+        },
         "studyBytes": len(study),
         "retention": round(100 * fit["retention"]["main-4357"]),
         "cases": cases,
@@ -114,7 +124,8 @@ def build(module, examples, output, *, development=False):
     for key, value in (
         ("LOGO", icon),
         ("ICON", "data:image/svg+xml;base64," + b64(icon.encode())),
-        ("STYLE", text("style.css") + "\n" + text("study.css")),
+        ("STYLE", text("style.css") + "\n" + text("study.css") + "\n" + text("peak.css")),
+        ("PEAK", text("peak.html")),
         ("GUIDE", text("guide.html")),
         ("STUDY", text("study.html")),
         ("CONFIG", payload),

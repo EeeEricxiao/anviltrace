@@ -1,0 +1,103 @@
+<div id="peak-pending" role="status"><p id="peak-status"></p></div>
+<div id="peak-ready" hidden>
+  <div class="pk-toolbar">
+    <div class="pk-headings">
+      <h1 data-zh="一小时峰值实验">One-hour peaks</h1>
+      <p id="pk-explain"></p>
+    </div>
+    <div class="pk-modes" role="group" aria-label="Peak adjustment">
+      <button type="button" data-pk-mode="context" data-zh="历史状态修正">History fit</button>
+      <button type="button" data-pk-mode="global" data-zh="整体修正">Global fit</button>
+      <button type="button" data-pk-mode="demo" data-zh="手动调节">Manual</button>
+    </div>
+  </div>
+  <div id="pk-odds" hidden>
+    <label for="pk-weight" data-zh="达到 219 的轨迹权重">Weight of paths reaching 219</label>
+    <div><span>⅛×</span><input type="range" id="pk-weight" min="-24" max="24" step="1"><span>8×</span></div>
+    <output id="pk-factor" for="pk-weight"></output>
+    <button type="button" class="muted-link" id="pk-neutral" data-zh="恢复 1×">Reset to 1×</button>
+  </div>
+  <div class="pk-workbench">
+    <section class="pk-field" aria-labelledby="pk-field-label">
+      <div class="pk-map-head">
+        <h2 id="pk-field-label" data-zh="60 分钟内越线">Hit within 60 min</h2>
+        <button id="pk-cell" type="button"><svg class="icon small"><use href="#i-probe"/></svg><span id="pk-coords"></span></button>
+      </div>
+      <div class="pk-map-options" role="group" aria-label="Map">
+        <button type="button" data-pk-map="delta" data-zh="变化量">Change</button>
+        <button type="button" data-pk-map="tilted" data-zh="修正后">Adjusted</button>
+        <button type="button" data-pk-map="raw" data-zh="原模型">Original</button>
+      </div>
+      <canvas class="radar" width="768" height="768" tabindex="0" id="peak-map" role="img"></canvas>
+      <div class="legend pk-legend">
+        <span class="legend-unit" id="pk-map-unit"></span>
+        <div class="legend-main"><div class="ramp" id="pk-ramp"></div><div class="ticks" id="pk-ticks"></div></div>
+      </div>
+      <div class="pk-map-foot">
+        <button type="button" id="pk-largest" data-zh="定位变化最大处">Largest change</button>
+        <button type="button" id="pk-reset" data-zh="回到中心">Center</button>
+      </div>
+    </section>
+    <section class="pk-output" aria-labelledby="pk-site">
+      <div class="pk-site-head">
+        <h2 id="pk-site"></h2><span id="pk-observation"></span>
+      </div>
+      <div class="pk-keys">
+        <button type="button" data-pk-key="by"><span data-zh="一小时内至少一次">At least one hit</span><strong></strong><small></small></button>
+        <button type="button" data-pk-key="run"><span id="pk-run-label"></span><strong></strong><small></small></button>
+        <button type="button" data-pk-key="count"><span data-zh="预计越线帧数">Expected hits</span><strong></strong><small></small></button>
+      </div>
+      <div class="pk-details">
+        <div class="pk-chart-tools">
+          <label><span data-zh="对比指标">Compare</span>
+            <select id="pk-metric">
+              <option value="by" data-zh="截至该时刻已越线">Hit by lead</option>
+              <option value="point" data-zh="该时刻越线">Hit at lead</option>
+              <option value="first" data-zh="该时刻首次越线">First hit at lead</option>
+              <option value="run" data-zh="已完成连续越线">Run completed by lead</option>
+              <option value="count" data-zh="一小时越线总次数">Total hits in one hour</option>
+            </select>
+          </label>
+          <label><span data-zh="连续帧数">Run length</span>
+            <select id="pk-run"></select>
+          </label>
+        </div>
+        <div class="pk-plot">
+          <svg id="pk-plot" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 560 165"></svg>
+          <input type="range" id="pk-lead" min="1" max="12" step="1">
+        </div>
+        <div class="pk-comparison">
+          <span id="pk-at"></span>
+          <div><i class="pk-swatch"></i><span data-zh="原模型">Original</span><strong id="pk-start"></strong></div>
+          <div><i class="pk-swatch after"></i><span data-zh="修正后">Adjusted</span><strong id="pk-end"></strong></div>
+          <b id="pk-diff"></b>
+        </div>
+      </div>
+      <p class="pk-help" id="pk-note"></p>
+    </section>
+  </div>
+  <div class="pk-extra">
+    <section class="pk-distribution" aria-labelledby="pk-max-title">
+      <div class="pk-section-head">
+        <h2 id="pk-max-title" data-zh="未来一小时的最高 VIL 等级">Maximum VIL in the next hour</h2>
+      </div>
+      <div id="pk-hist"></div>
+      <p data-zh="每条完整轨迹只落入一个峰值区间。表中两列按同一比例绘制。">Each complete path belongs to one bin. The two columns use a common scale.</p>
+    </section>
+    <section class="pk-scenarios" aria-labelledby="pk-samples-title">
+      <div class="pk-section-head">
+        <h2 id="pk-samples-title" data-zh="修正后的单格点轨迹">Adjusted paths at this cell</h2>
+        <button class="muted-link" type="button" id="pk-next" data-zh="换一组">Resample</button>
+      </div>
+      <div id="pk-tracks"></div>
+      <div id="pk-colors"></div>
+      <p id="pk-track-note"></p>
+    </section>
+  </div>
+  <div id="pk-evidence" hidden></div>
+  <div class="pk-method">
+    <h2 data-zh="如何理解这些数字">Reading these probabilities</h2>
+    <p data-zh="本页使用模型学习到的时间相关性。先根据未来 12 帧的最高等级给整条轨迹赋权，再计算各时刻的概率。调整后，同一峰值等级内不同轨迹的相对概率保持不变。">This page uses the learned rank process. Each path gets a weight based on its maximum over all 12 future scans. The relative likelihoods of paths within each peak category stay the same.</p>
+    <p data-zh="两个拟合方案只使用 2018 年开发样本。十个回放样例取自早期研究，仅用于展示，不能据此判断修正是否有效。VIL 为雷达编码值，不能直接表示降雨量或灾害风险。">Both fits used 2018 development clips only. The ten replays come from the earlier study and illustrate the calculation. Use held-out comparisons to assess performance. Encoded VIL does not measure surface rainfall or damage risk.</p>
+  </div>
+</div>

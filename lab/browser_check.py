@@ -337,6 +337,231 @@ def interactive(page, folder):
     return initial
 
 
+def peak_csv(page, source=FIRST, method="context", *, k=2, run=3):
+    """Read the file a user receives and check identities independently of the JS rendering."""
+    with page.expect_download() as request:
+        page.locator("#peak-csv").click()
+    file = request.value
+    assert file.failure() is None
+    assert file.suggested_filename == f"anviltrace-{source}-12-peak-48-48.csv"
+    raw = file.path().read_bytes().decode("ascii")
+    file.delete()
+    rows = list(csv.DictReader(io.StringIO(raw)))
+    assert len(rows) == 69 and "personal" not in raw
+    fit = hashlib.sha256(
+        (ROOT / "study" / "peak" / "records" / "fit.json").read_bytes()
+    ).hexdigest()
+    level = (16, 74, 133, 160, 181, 219)[k]
+    for r in rows:
+        assert set(r).isdisjoint({None}) and None not in r.values()
+        assert (r["source"], r["model_sha256"], r["fit_sha256"]) == (
+            source,
+            MODEL,
+            fit if method != "demo" else "",
+        )
+        assert (r["origin"], r["x"], r["y"], int(r["level"]), int(r["run_length"])) == (
+            "12",
+            "48",
+            "48",
+            level,
+            run,
+        )
+        assert r["adjustment"] == method
+        if r["query"] != "peak":
+            assert not r["path_weight"]
+        if method != "demo":
+            assert not r["manual_log2"]
+    data = {}
+    for key, n, unit in [
+        ("by", 12, "min"),
+        ("point", 12, "min"),
+        ("first", 12, "min"),
+        ("run", 12, "min"),
+        ("count", 13, "hits"),
+        ("peak", 7, "category"),
+        ("expected", 1, ""),
+    ]:
+        part = [r for r in rows if r["query"] == key]
+        assert len(part) == n
+        for i, r in enumerate(part):
+            assert r["index_unit"] == unit
+            assert r["index"] == (str(5 * (i + 1)) if n == 12 else str(i) if n > 1 else "")
+        data[key] = np.array([[float(r[c]) for r in part] for c in ("original", "adjusted")])
+        assert np.isfinite(data[key]).all()
+        if n > 1:
+            assert data[key].min() >= -1e-12 and data[key].max() <= 1 + 1e-12
+    w = np.array([float(r["path_weight"]) for r in rows if r["query"] == "peak"])
+    assert (w > 0).all() and np.isfinite(w).all()
+    if method == "demo":
+        np.testing.assert_array_equal(w, [1] * 6 + [2 ** float(rows[0]["manual_log2"])])
+    q = data["peak"][0] * w
+    np.testing.assert_allclose(q / q.sum(), data["peak"][1], rtol=0, atol=2e-12)
+    np.testing.assert_allclose(data["peak"].sum(1), 1, rtol=0, atol=2e-12)
+    np.testing.assert_allclose(data["count"].sum(1), 1, rtol=0, atol=2e-12)
+    np.testing.assert_allclose(data["first"].cumsum(1), data["by"], rtol=0, atol=2e-12)
+    np.testing.assert_allclose(
+        data["peak"][:, k + 1 :].sum(1), data["by"][:, -1], rtol=0, atol=2e-12
+    )
+    np.testing.assert_allclose(1 - data["count"][:, 0], data["by"][:, -1], rtol=0, atol=2e-12)
+    np.testing.assert_allclose(
+        data["count"] @ np.arange(13), data["expected"][:, 0], rtol=0, atol=2e-12
+    )
+    np.testing.assert_allclose(data["point"].sum(1), data["expected"][:, 0], rtol=0, atol=2e-12)
+    assert (data["by"] + 2e-12 >= data["point"]).all()
+    assert (data["by"] + 2e-12 >= data["run"]).all()
+    assert (np.diff(data["run"], axis=1) >= -2e-12).all()
+    assert not data["run"][:, : run - 1].any()
+    return data
+
+
+def peak_layout(page):
+    page.wait_for_function("""() => {
+        const svg=document.getElementById("pk-plot");
+        return svg.clientWidth>0 && svg.viewBox.baseVal.width===svg.clientWidth;
+    }""")
+    layout(page)
+    issue = page.evaluate("""() => {
+        const svg=document.querySelector("#pk-plot"), slide=document.querySelector("#pk-lead").getBoundingClientRect();
+        const bounds=svg.getBoundingClientRect(), ticks=Array.from(svg.querySelectorAll("text"),el=>el.getBoundingClientRect());
+        const visible=el=>!!el.getBoundingClientRect().width && getComputedStyle(el).display!=="none";
+        if(!visible(document.querySelector("#pk-map-unit"))||!visible(document.querySelector("#pk-ticks span:nth-child(2)")))return "missing scale";
+        if(slide.left<bounds.left-1 || slide.right>bounds.right+1)return "range overflow";
+        for (const [i,a] of ticks.entries()){
+          if(a.left<bounds.left-1 || a.right>bounds.right+1 || a.height<9)return "small or clipped axis";
+          if(ticks.slice(i+1).some(b=>a.left<b.right && a.right>b.left && a.top<b.bottom && a.bottom>b.top))return "tick overlap";
+        }
+        return null;
+    }""")
+    assert not issue, (issue, page.viewport_size)
+
+
+def peak_ui(page, initial, folder):
+    page.locator("[data-tab=peak]").click()
+    expect(page.locator("#peak-ready")).to_be_visible()
+    expect(page.locator("#peak-share")).to_be_hidden()
+    expect(page.locator("#pk-start")).to_have_text("44.21%")
+    expect(page.locator("#pk-end")).to_have_text("45.01%")
+    expect(page.locator("#pk-observation")).to_have_text("First observed hit +10 min")
+    expect(page.locator("#pk-hist tbody tr")).to_have_count(7)
+    expect(page.locator("#pk-tracks tbody tr")).to_have_count(9)
+    expect(page.locator("#pk-tracks .pk-observed .pk-hit").first).to_be_visible()
+    baseline = peak_csv(page)
+    np.testing.assert_allclose(baseline["point"][0], initial[0, :, 2, 48, 48], rtol=0, atol=2e-6)
+    np.testing.assert_allclose(baseline["by"][0], initial[1, :, 2, 48, 48], rtol=0, atol=2e-6)
+    peak_layout(page)
+    shot(page, folder, "peak")
+    canvas = page.locator("#peak-map")
+    expect(canvas).to_have_attribute(
+        "aria-label", "Change · 48, 48 · +0.794 pp. Click or use arrows to move."
+    )
+    canvas.press("ArrowUp")
+    canvas.press("Shift+ArrowRight")
+    expect(page.locator("#pk-coords")).to_have_text("56, 47")
+    page.locator("#pk-cell").click()
+    page.locator("#cx").fill("0")
+    page.locator("#cy").fill("1")
+    page.locator("#cell-form [type=submit]").click()
+    expect(page.locator("#pk-coords")).to_have_text("0, 1")
+    canvas.press("ArrowLeft")
+    expect(page.locator("#pk-coords")).to_have_text("0, 1")
+    canvas.click(position={"x": 24, "y": 32})
+    assert page.locator("#pk-coords").inner_text() != "0, 1"
+    page.locator("#pk-largest").click()
+    best = page.locator("#pk-coords").inner_text()
+    assert best != "48, 48"
+    page.locator("#pk-reset").click()
+    for field in ("raw", "tilted", "delta"):
+        b = page.locator(f"[data-pk-map={field}]")
+        b.click()
+        expect(b).to_have_attribute("aria-pressed", "true")
+        expect(page.locator("#pk-map-unit")).to_have_text("pp" if field == "delta" else "P")
+    paths = page.locator("#pk-tracks tbody").inner_html()
+    page.locator("#pk-next").click()
+    assert paths != page.locator("#pk-tracks tbody").inner_html()
+    expect(page.locator("#pk-track-note")).to_contain_text("Draw 2")
+    expect(page.locator("#pk-end")).to_have_text("45.01%")
+    page.locator("[data-pk-mode=global]").click()
+    other = peak_csv(page, method="global")
+    assert abs(other["peak"][1, -1] - baseline["peak"][1, -1]) > 1e-4
+    page.locator("[data-pk-mode=demo]").click()
+    expect(page.locator("#pk-factor")).to_have_text("0.25×")
+    manual = peak_csv(page, method="demo")
+    expect(page.locator("#pk-end")).to_have_text("40.34%")
+    for key in manual:
+        np.testing.assert_array_equal(baseline[key][0], manual[key][0])
+    slider(page, "pk-weight", 24)
+    page.locator("#level").select_option("5")
+    up = peak_csv(page, method="demo", k=5)
+    a, b = up["by"][:, -1]
+    assert abs(b / (1 - b) - 8 * a / (1 - a)) < 1e-11
+    page.locator("#pk-neutral").click()
+    expect(page.locator("#pk-diff")).to_have_text("0 pp")
+    expect(page.locator("#pk-largest")).to_be_disabled()
+    unit = peak_csv(page, method="demo", k=5)
+    for v in unit.values():
+        np.testing.assert_allclose(*v, rtol=0, atol=2e-12)
+    page.locator("#level").select_option("2")
+    page.locator("[data-pk-mode=context]").click()
+    for name in ("point", "first", "run", "count", "by"):
+        page.locator("#pk-metric").select_option(name)
+        page.locator("#pk-lead").press("Home")
+        expect(page.locator("#pk-lead")).to_have_value("0" if name == "count" else "1")
+        expect(page.locator("#pk-at")).to_have_text(
+            "Exactly 0 hits" if name == "count" else "+5 min"
+        )
+        page.locator("#pk-lead").press("ArrowRight")
+        expect(page.locator("#pk-at")).to_have_text(
+            "Exactly 1 hit" if name == "count" else "+10 min"
+        )
+        page.locator("#pk-lead").press("End")
+        expect(page.locator("#pk-lead")).to_have_value("12")
+        peak_layout(page)
+    page.locator("#pk-plot").click(position={"x": 10, "y": 30})
+    expect(page.locator("#pk-at")).to_have_text("+5 min")
+    page.locator("#pk-run").select_option("12")
+    expect(page.locator("#pk-end")).to_have_text("0%")
+    expect(page.locator("#pk-metric")).to_have_value("run")
+    longest = peak_csv(page, run=12)
+    np.testing.assert_allclose(longest["run"][:, -1], longest["count"][:, -1], rtol=0, atol=2e-12)
+    page.locator("#pk-run").select_option("3")
+    page.locator("[data-pk-key=count]").click()
+    expect(page.locator("#pk-metric")).to_have_value("count")
+    page.locator("[data-pk-mode=demo]").click()
+    slider(page, "pk-weight", -16)
+    for width in (1024, 796, 790, 641, 640, 390, 365, 320, 300):
+        page.set_viewport_size({"width": width, "height": 844})
+        for lang in ("zh-CN", "en"):
+            page.locator("#language").click()
+            expect(page.locator("html")).to_have_attribute("lang", lang)
+            peak_layout(page)
+            if width == 390 and lang == "zh-CN":
+                shot(page, folder, "peak-mobile")
+    page.set_viewport_size({"width": 1440, "height": 960})
+    page.locator("[data-pk-mode=context]").click()
+    page.locator("[data-pk-key=by]").click()
+    page.locator("#pk-lead").press("End")
+    page.locator("[data-tab=lab]").click()
+    page.locator("#variant-shared").click()
+    ready(page, method="shared")
+    page.locator("[data-tab=peak]").click()
+    expect(page.locator("#pk-start")).to_have_text("44.21%")
+    page.locator("[data-tab=lab]").click()
+    page.locator("#variant-learned").click()
+    ready(page, method="learned")
+    page.locator("[data-tab=peak]").click()
+    page.locator("#openFile").click()
+    upload(page, "personal.avh", INITIAL)
+    ready(page, event="local")
+    expect(page.locator("#pk-observation")).to_have_text("Observations unavailable")
+    expect(page.locator("#pk-tracks tbody tr")).to_have_count(8)
+    replay = peak_csv(page, "local")
+    for key in replay:
+        np.testing.assert_array_equal(replay[key], baseline[key])
+    page.locator("#archive").select_option("0")
+    ready(page, event=FIRST)
+    page.locator("[data-tab=lab]").click()
+
+
 def local_data(page, initial):
     page.locator("[data-mode=truth]").click()
     page.locator("#openFile").click()
@@ -682,6 +907,70 @@ def networked(page, url, seen):
         ), seen
 
 
+def peak_web(page, url, seen):
+    seen.clear()
+    page.goto(url + "?sample=0&lang=en#peak")
+    expect(page.locator("#peak-status")).to_contain_text("Choose a local")
+    expect(page.locator("#peak-share")).to_be_hidden()
+    expect(page.locator("#peak-csv")).to_be_disabled()
+    page.locator("#openFile").click()
+    upload(page, "personal.avh", INITIAL)
+    ready(page, event="local")
+    expect(page.locator("#peak-share")).to_be_hidden()
+    peak_csv(page, source="local")
+    assert sorted(seen) == sorted(["index.html", "engine.wasm", "network.avm"]), seen
+    seen.clear()
+    page.goto(
+        url
+        + "?lang=zh&ignored=omit&event=1&level=219&origin=24&x=40&y=27&lead=20&run=2&tilt=demo&power=8&field=tilted&metric=count&draw=65535&count=7#peak"
+    )
+    ready(page, event=CASES[1]["id"], origin=24)
+    expect(page.locator("#pk-coords")).to_have_text("40, 27")
+    expect(page.locator("#pk-weight")).to_have_value("8")
+    expect(page.locator("#pk-factor")).to_have_text("2×")
+    expect(page.locator("#pk-at")).to_have_text("恰好 7 帧")
+    expect(page.locator("#pk-track-note")).to_contain_text("65536")
+    page.locator("#pk-next").click()
+    expect(page.locator("#pk-track-note")).to_contain_text("抽样组 1 ")
+    page.locator("#peak-map").press("ArrowDown")
+    page.locator("[data-pk-map=raw]").click()
+    page.locator("#pk-lead").press("ArrowLeft")
+    page.locator("#pk-next").click()
+    snapshot = page.locator("#pk-tracks tbody").inner_html()
+    adjusted = page.locator("#pk-end").inner_text()
+    page.locator("#peak-share").click()
+    expect(page.locator("#revisit-peak")).to_be_visible()
+    link = page.locator("#view-link").input_value()
+    assert link.startswith(url + "?") and link.endswith("#peak") and "ignored" not in link
+    assert sorted(seen) == sorted(
+        ["index.html", "engine.wasm", "network.avm", CASES[1]["id"] + ".avz"]
+    ), seen
+    seen.clear()
+    page.goto(link)
+    ready(page, event=CASES[1]["id"], origin=24)
+    expect(page.locator("#pk-coords")).to_have_text("40, 28")
+    expect(page.locator("#pk-run")).to_have_value("2")
+    expect(page.locator("#pk-at")).to_have_text("恰好 6 帧")
+    expect(page.locator("#pk-factor")).to_have_text("2×")
+    expect(page.locator("[data-pk-map=raw]")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#pk-end")).to_have_text(adjusted)
+    assert page.locator("#pk-tracks tbody").inner_html() == snapshot
+    page.locator("#openFile").click()
+    upload(page, "personal.avh", INITIAL)
+    ready(page, event="local")
+    expect(page.locator("#peak-share")).to_be_hidden()
+    expect(page.locator("#pk-observation")).to_have_text("暂无后续实测")
+    assert sorted(seen) == sorted(
+        ["index.html", "engine.wasm", "network.avm", CASES[1]["id"] + ".avz"]
+    ), seen
+    page.goto(url + "?lang=en&tilt=demo&power=25&power=0&metric=oops#peak")
+    ready(page, event=FIRST)
+    expect(page.locator("#view-alert")).to_be_visible()
+    expect(page.locator("[data-pk-mode=context]")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#pk-metric")).to_have_value("by")
+    expect(page.locator("#pk-end")).to_have_text("45.01%")
+
+
 def damaged(page, url, site):
     for name, message in [
         ("study.avz", "Unable to verify"),
@@ -708,12 +997,15 @@ def damaged(page, url, site):
             expect(page.locator("#evidence")).to_be_visible()
             assert attempts == [url + name]
             continue
-        page.goto(url + "?lang=en&check=" + name)
+        page.goto(url + "?lang=en&check=" + name + "#peak")
         expect(page.locator("#reason")).to_contain_text(message)
         assert attempts == [url + name]
         expect(page.locator("#grid")).to_be_disabled()
+        expect(page.locator("#peak-csv")).to_be_disabled()
+        expect(page.locator("#peak-ready")).to_be_hidden()
         page.locator("#retry").click()
         ready(page, event=FIRST)
+        expect(page.locator("#pk-end")).to_have_text("45.01%")
 
 
 def run(p, engine, build, folder):
@@ -751,6 +1043,7 @@ def run(p, engine, build, folder):
                 folder.mkdir(exist_ok=True, parents=True)
             page.goto((build / "AnvilTrace.html").resolve().as_uri())
             initial = interactive(page, folder)
+            peak_ui(page, initial, folder)
             local_data(page, initial)
             study_ui(page, folder)
             sizes(page, folder)
@@ -758,6 +1051,7 @@ def run(p, engine, build, folder):
             assert not errors, errors
             print("Offline inference, exports, uploads and mobile checks passed", flush=True)
             networked(page, url, seen)
+            peak_web(page, url, seen)
             damaged(page, url, build / "site")
             assert not errors, errors
             print(

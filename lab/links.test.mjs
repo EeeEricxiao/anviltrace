@@ -186,3 +186,52 @@ for (const expand of [true, false]) {
     assert.ok(position(i / 10000) < position((i + 1) / 10000));
   assert.equal(position(0.01) > 0.59, expand);
 }
+
+const settings = views.peak(
+  new URLSearchParams(
+    "tilt=demo&power=-16&field=tilted&metric=count&count=2&draw=37",
+  ),
+);
+assert.equal(settings.invalid, false);
+for (const key of [
+  "tilt=bad",
+  "power=25",
+  "power=-25",
+  "metric=foo",
+  "field=wrong",
+  "draw=0&draw=1",
+  "draw=65536",
+  "count=13",
+  "metric=1",
+  "power=-0",
+])
+  assert.equal(views.peak(new URLSearchParams(key)).invalid, true);
+let baseState = read(
+  "lead=25&retention=23&method=independent&mode=truth",
+).state;
+const view = new URL(
+  views.peakLink(url, config, 0, baseState, true, {
+    ...settings.state,
+    file: "private",
+  }),
+);
+assert.equal(view.hash, "#peak");
+assert.equal(view.searchParams.get("method"), "learned");
+assert.equal(view.searchParams.get("mode"), "by");
+assert.equal(view.searchParams.get("lead"), "25");
+assert.ok(!view.href.includes("private"));
+assert.deepEqual(views.peak(view.searchParams), settings);
+assert.throws(() =>
+  views.peakLink(url, config, -1, baseState, true, settings.state),
+);
+assert.throws(() =>
+  views.peakLink(
+    new URL("file:///local.html"),
+    config,
+    0,
+    baseState,
+    true,
+    settings.state,
+  ),
+);
+console.log("Peak view links and local-history boundary verified.");

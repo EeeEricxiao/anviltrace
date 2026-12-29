@@ -50,8 +50,16 @@ const Views = (() => {
   }
   const vil = colorRamp(scan, 254);
   const prob = colorRamp(probability, 1024);
-  function legend(element, labels, radar) {
-    const stops = radar ? scan : probability;
+  const change = [
+    [0, "#7de2fa"],
+    [0.32, "#1a7499"],
+    [0.5, "#071826"],
+    [0.68, "#b25c40"],
+    [1, "#ffd494"],
+  ];
+  const difference = colorRamp(change, 1024);
+  function legend(element, labels, radar, scale = 0) {
+    const stops = scale ? change : radar ? scan : probability;
     const end = stops.at(-1)[0];
     element.style.background =
       "linear-gradient(90deg," +
@@ -59,12 +67,20 @@ const Views = (() => {
       ")";
     const codes = radar
       ? [0, 40, 74, 104, 133, 160, 190, 219, 254]
-      : [0, 0.25, 0.5, 0.75, 1];
+      : scale
+        ? [0, 0.5, 1]
+        : [0, 0.25, 0.5, 0.75, 1];
     labels.replaceChildren(
       ...codes.map((n) => {
         const s = document.createElement("span");
         s.style.left = (100 * n) / end + "%";
-        s.textContent = radar ? n : Math.round(100 * n) + "%";
+        s.textContent = scale
+          ? n === 0.5
+            ? "0"
+            : (n < 0.5 ? "−" : "+") + Number((100 * scale).toPrecision(2))
+          : radar
+            ? n
+            : Math.round(100 * n) + "%";
         return s;
       }),
     );
@@ -78,12 +94,19 @@ const Views = (() => {
   const bitmap = tmp.createImageData(side, side);
   const buf = new Uint32Array(bitmap.data.buffer);
 
-  function map(canvas, field, x, y, radar) {
+  function map(canvas, field, x, y, radar, scale = 0) {
     const ctx = canvas.getContext("2d", { alpha: false });
     for (let i = 0; i < buf.length; i++) {
-      buf[i] = radar
-        ? vil[field[i]]
-        : prob[Math.min(1024, Math.max(0, Math.round(field[i] * 1024)))];
+      buf[i] = scale
+        ? difference[
+            Math.min(
+              1024,
+              Math.max(0, Math.round(512 * (1 + field[i] / scale))),
+            )
+          ]
+        : radar
+          ? vil[field[i]]
+          : prob[Math.min(1024, Math.max(0, Math.round(field[i] * 1024)))];
     }
     tmp.putImageData(bitmap, 0, 0);
     ctx.imageSmoothingEnabled = false;

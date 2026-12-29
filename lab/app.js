@@ -15,7 +15,10 @@
     state,
     invalid,
   } = ViewsURL.read(studyRoute ? new URLSearchParams() : qs, config);
-  $("view-alert").hidden = !invalid;
+  const peakOptions = ViewsURL.peak(
+    location.hash === "#peak" ? qs : new URLSearchParams(),
+  );
+  $("view-alert").hidden = !(invalid || peakOptions.invalid);
   $("dismiss-alert").onclick = () => {
     $("view-alert").hidden = true;
   };
@@ -65,6 +68,7 @@
     ({ learned: -1, fixed: state.fixed, independent: 0, shared: 1 })[name];
   const status = (s) => {
     $("progress").textContent = s;
+    $("peak-status").textContent = s;
   };
   const timeAt = (frame) => {
     if (selection === -1) return "";
@@ -160,7 +164,7 @@
     StudyView.draw(cn);
   }
   function tab() {
-    const section = ["study", "method"].includes(location.hash.slice(1))
+    const section = ["study", "method", "peak"].includes(location.hash.slice(1))
       ? location.hash.slice(1)
       : "lab";
     for (const a of all("[data-tab]")) {
@@ -169,9 +173,16 @@
     }
     for (const page of all("[data-page]"))
       page.hidden = page.dataset.page !== section;
+    const issuePage = section === "lab" || section === "peak";
+    $("issue-tools").hidden = !issuePage;
+    $("peak-csv").hidden = section !== "peak";
+    $("peak-share").hidden =
+      section !== "peak" || !ViewsURL.available(location.protocol, selection);
+    $("save").hidden = section !== "lab";
+    $("save").open = false;
     if (parsed && section === "study") StudyView.open();
     if (section !== "lab") stop();
-    else if (parsed && !started) {
+    if (issuePage && parsed && !started) {
       started = true;
       startWorker();
       if (!manual) loadClip(initial);
@@ -181,6 +192,7 @@
         status(tr("Choose a local history above", "请在上方导入历史帧"));
       }
     }
+    if (parsed && section === "peak") PeakView.draw();
     window.scrollTo(0, 0);
   }
   function replayCase(example, x, y) {
@@ -239,6 +251,7 @@
         );
     }
     $("share").hidden = !ViewsURL.available(location.protocol, selection);
+    $("peak-share").hidden = $("peak").hidden || $("share").hidden;
     for (const b of all("[data-mode=truth]")) b.disabled = !future;
   }
   function showError(message) {
@@ -262,6 +275,8 @@
             "本地推理失败。请检查浏览器 SIMD 支持并重试。",
           );
     $("loader").hidden = true;
+    PeakView.reset();
+    $("peak-status").textContent = "";
     stop();
   }
   function clearError() {
@@ -270,6 +285,7 @@
     $("error").hidden = true;
   }
   function clear() {
+    PeakView.reset();
     generation++;
     spellCache = null;
     answer = null;
@@ -572,6 +588,7 @@
       state.mode === "truth",
     );
     drawHistory();
+    PeakView.draw();
     if (!answer || doneRate !== rate(state.method)) return;
     const s = series();
     const j = state.lead - 1;
@@ -719,10 +736,11 @@
     const source = selection === -1 ? "local" : config.cases[selection].id;
     return "anviltrace-" + source + "-" + state.origin;
   }
-  function showLink(url, study = false) {
+  function showLink(url, study = false, peak = false) {
     $("view-link").value = url;
     $("copy-status").textContent = "";
-    $("revisit-lab").hidden = study;
+    $("revisit-lab").hidden = study || peak;
+    $("revisit-peak").hidden = !peak;
     $("revisit-study").hidden = !study;
     $("revisit").showModal();
     $("view-link").focus();
@@ -1167,6 +1185,7 @@
     $("detail-canvas"),
     $("any-map"),
     $("streak-map"),
+    $("peak-map"),
   ]) {
     const choose = (ev) => {
       const r = canvas.getBoundingClientRect();
@@ -1265,6 +1284,33 @@
   window.addEventListener("hashchange", tab);
   window.matchMedia("(max-width: 640px)").addEventListener("change", sync);
   if (localOnly) selection = -1;
+  PeakView.setup(
+    {
+      tr,
+      state,
+      config,
+      cell,
+      sync,
+      save,
+      prefix,
+      lead: setLead,
+      read: () => ({
+        answer,
+        observed,
+        future,
+        selection,
+        available: !lastError && doneRate === rate(state.method),
+      }),
+      source: () => (selection < 0 ? "local" : config.cases[selection].id),
+      share: (options) =>
+        showLink(
+          ViewsURL.peakLink(location, config, selection, state, cn, options),
+          false,
+          true,
+        ),
+    },
+    peakOptions.state,
+  );
   tab();
   translate();
   // Start asynchronous work after the parser has finished the inline script.
