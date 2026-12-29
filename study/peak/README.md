@@ -26,9 +26,10 @@ python -m study.peak.audit
 python -m study.peak.support
 python -m study.peak.readout
 python -m study.peak.web
+python -m study.peak.crosscheck
 ```
 
-The audit reads ordered issue scores. It reconstructs clip losses, all comparison intervals and leave-one-block-out ranges. It checks the pairing keys, model selection rule, convergence, score bounds, calibration bin totals at every level including 219 and benchmark timings. A second bootstrap implementation uses adjacent gaps between sorted centers and directly indexes sampled block totals. The support diagnostic enumerates all 2,048 refresh patterns for one observed failure. The readout checks both languages against the same records. The [full browser replay](../../lab/README.md#replay-the-peak-evaluation) adds a third inference path. Its per-clip scores let you reconstruct both interval widths. The saved tables alone cannot reconstruct the network forecasts.
+The audit reads ordered issue scores. It reconstructs clip losses, all comparison intervals and leave-one-block-out ranges. It checks the pairing keys, model selection rule, convergence, score bounds, calibration bin totals at every level including 219 and benchmark timings. A second bootstrap implementation uses adjacent gaps between sorted centers and directly indexes sampled block totals. The support diagnostic enumerates all 2,048 refresh patterns for one observed failure. The readout checks both languages against the same records. The [full browser replay](../../lab/README.md#replay-the-peak-evaluation) adds a third inference path. Its per-clip scores let you reconstruct both interval widths. The [CPU comparison](records/runtime.json) checks all 5,502 issues on both devices, including bin counts and paired intervals. The saved tables alone cannot reconstruct the network forecasts.
 
 ### Regenerate forecasts
 
@@ -42,7 +43,17 @@ python -m study.peak.evaluate "$DATA" jan-apr "$OUT"
 python -m study.peak.audit --results "$OUT" --split jan-apr
 ```
 
-Repeat the first two commands with `may-aug` and `sep`, then run `python -m study.peak.audit --results "$OUT"` for all three. `--cpu` on the evaluation command uses the much slower band-state implementation. The shared input model is always the original bundled `main-4357`. Both corrections are in `records/fit.json`. A repeat uses those locked coefficients even if you also train locally. Cross-device floating-point differences are possible.
+Repeat the first two commands with `may-aug` and `sep`, then run `python -m study.peak.audit --results "$OUT"` for all three. `--cpu` on the evaluation command uses the much slower band-state implementation. The shared input model is always the original bundled `main-4357`. Both corrections are in `records/fit.json`. A repeat uses those locked coefficients even if you also train locally. For a full CPU repeat use a separate empty output directory, add `--cpu` for each period and compare the new results with the published CUDA tables.
+
+```sh
+for split in jan-apr may-aug sep
+do
+    python -m study.peak.evaluate "$DATA" "$split" "$CPU_OUT" --cpu
+done
+python -m study.peak.crosscheck --reference "$CPU_OUT" --output scratch/my-comparison.json
+```
+
+Set `CPU_OUT` beforehand and create the parent of the comparison file. The command writes a new file and rejects an existing one. We used three CPU threads for this pass. Different hardware, library builds and reduction orders can change the last digits and the assignment of forecasts near a bin boundary. The [performance notes](../../docs/performance.md#replaying-the-three-periods-on-cpu) explain the comparison.
 
 Each fetch uses only the selected rows in [four named SEVIR VIL objects](cohort.py). Object lengths, entity tags, byte ranges, dataset layout and all event IDs are checked. The cache holds compressed time-major records and pooled inputs. SHA-256 receipts refer to the original native byte order and the pooled bytes. The per-row checksums allow exact subset verification. Full-object multipart verification is part of the [earlier archive workflow](../README.md).
 

@@ -124,3 +124,19 @@ The separate [Node replay](../lab/peak-replay.mjs) fed only past scans to the re
 | [Sep](../study/peak/records/sep/web.json) | 888 | 1.07 × 10⁻⁷ | 6.65 × 10⁻⁹ | −0.399907% |
 
 Values in the two discrepancy columns are rounded up. Rebuilding the paired intervals from the browser's per-clip scores changed the estimates and endpoints by less than 0.00000053 percentage points for both block widths. The browser also reported one zero-probability observation at the same September issue. Use `python -m study.peak.web` to verify the recorded bounds and reconstruct the intervals, or [repeat the inference](../lab/README.md#replay-the-peak-evaluation). These runs used Node with the same modules loaded by the web page.
+
+### Replaying the three periods on CPU
+
+We reran all 5,502 forecasts with PyTorch 2.11.0+cpu on Windows using three PyTorch threads, one OpenBLAS thread and batches of eight. This run used an installed development wheel from [3f92bbd](https://github.com/EeeEricxiao/anviltrace/commit/3f92bbd8c0cb06461c3a3e08e58b80e4b16c418a), still labeled 0.1.0. Its 18 package files covered by the two study locks, including the network weights, match the 0.2.0 release wheel byte for byte. Both runs used the same fitted coefficients and ordered input clips.
+
+The [comparison](../study/peak/records/runtime.json) pairs 247,590 grid averages. For each rule and issue it checks six forecast rates, six threshold Brier scores and three scores for individual scans, cumulative hits and first arrivals. The table rounds the largest absolute differences up. They bound errors in these summaries only.
+
+| Period in 2019 | Issues | Largest issue discrepancy | CPU history fit error reduction | Minimum bin changes |
+| --- | ---: | ---: | ---: | ---: |
+| [Jan–Apr](../study/peak/records/cpu-panels/jan-apr) | 3,459 | 1.21 × 10⁻⁷ | +0.586057% | 319 |
+| [May–Aug](../study/peak/records/cpu-panels/may-aug) | 1,155 | 2.31 × 10⁻⁷ | −0.214392% | 162 |
+| [Sep](../study/peak/records/cpu-panels/sep) | 888 | 1.94 × 10⁻⁷ | −0.399908% | 134 |
+
+All 49,518 observation and clipping counts matched. Both devices reported one zero-probability observation in the same September issue. The signs of the history fit estimates and interval endpoints agreed at both block widths. The largest absolute change in those percentages was below 0.000000838 percentage points.
+
+The [reliability tables](../study/peak/reliability.py) imply at least 615 changes of bin across 50,706,432 cell forecasts, each classified six times for each of three rules. Within each rule and threshold, count the positive differences in hit and miss counts separately across bins, then sum them. Two forecasts with the same outcome can swap bins without changing the counts, so the true number may be higher. Run `python -m study.peak.crosscheck` to verify the tables with NumPy or [repeat the CPU inference](../study/peak/README.md).

@@ -39,6 +39,7 @@ jobs:
           python -m study.peak.support
           python -m study.peak.readout
           python -m study.peak.web
+          python -m study.peak.crosscheck
 
   package:
     name: Build and verify source and wheel distributions

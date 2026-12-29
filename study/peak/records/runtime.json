@@ -1,0 +1,245 @@
+{
+  "freeze_sha256": "82b54c43343f6eb1838fdba1bea46a4cd956dd504198b36715cce131bb8f7b85",
+  "panels": {
+    "jan-apr": {
+      "bins": {
+        "bins": 486,
+        "different_count_or_hit_bins": 263,
+        "minimum_by_method": {
+          "context": 100,
+          "global": 104,
+          "raw": 115
+        },
+        "minimum_reassignments": 319
+      },
+      "cell_forecasts": 31878144,
+      "issues": 3459,
+      "paired": {
+        "counts_matched": 31131,
+        "max_abs": 1.2071961935644637e-07,
+        "max_by_method": {
+          "context": 1.2071961935644637e-07,
+          "global": 1.1859476156672599e-07,
+          "raw": 1.1700853880247664e-07
+        },
+        "unsupported": {
+          "cpu": 0,
+          "cuda": 0,
+          "issues_with_different_counts": 0
+        },
+        "values": 155655,
+        "worst": {
+          "cpu": 0.4265472791450513,
+          "cuda": 0.42654715842543195,
+          "field": "context/forecast-16",
+          "origin": 24,
+          "tag": "R19013011078496-2-2170"
+        }
+      },
+      "peak_skill_pct_and_ci": {
+        "16": {
+          "cpu": [
+            0.5860574331410108,
+            0.4164332832960734,
+            0.7447293336894267
+          ],
+          "cuda": [
+            0.5860582198685402,
+            0.4164340295611173,
+            0.7447301482788026
+          ],
+          "max_abs_percentage_points": 8.145893758415568e-07,
+          "same_signs": true
+        },
+        "8": {
+          "cpu": [
+            0.5860574331410108,
+            0.4218373454883727,
+            0.7356396646840718
+          ],
+          "cuda": [
+            0.5860582198685402,
+            0.42183818302392134,
+            0.735640449320883
+          ],
+          "max_abs_percentage_points": 8.375355486367475e-07,
+          "same_signs": true
+        }
+      },
+      "sha256": {
+        "cpu": {
+          "cases.csv": "853250185e4622ea2a21f9645476e95fd9db29d497921e175b31cb94530e3eb4",
+          "reliability.csv": "dede61d6ac8bb782d0122b916f1e7379a3fbfe7ce601feaf24305c1ca343c6b2",
+          "run.json": "02912d117e481e2a31e704e74b75e6db261f93a13c40cf87103fe1068710e97f",
+          "summary.json": "8ed73543045bf62d0d46ee828435bb406ee71857b711fbad89658c15ced0be3a"
+        },
+        "cuda": {
+          "cases.csv": "b87a2a61faf69f5ae84a23b4db9527d3250678ac37993def94208f6c0b0a228b",
+          "reliability.csv": "f71124201f934c5c65df03b82c0195f0423512e6f783fc537994ba11d6925eb3",
+          "run.json": "4354d933249a6ca358e602fcf6ab4b64246f4ea26661f5470c82adebef378b3a",
+          "summary.json": "d42b63353d3ca01af51a952366a43a4c21d8046fc4f9300792aac471e8aa4be3"
+        }
+      }
+    },
+    "may-aug": {
+      "bins": {
+        "bins": 486,
+        "different_count_or_hit_bins": 215,
+        "minimum_by_method": {
+          "context": 53,
+          "global": 59,
+          "raw": 50
+        },
+        "minimum_reassignments": 162
+      },
+      "cell_forecasts": 10644480,
+      "issues": 1155,
+      "paired": {
+        "counts_matched": 10395,
+        "max_abs": 2.3033920737436375e-07,
+        "max_by_method": {
+          "context": 2.3033920737436375e-07,
+          "global": 2.27347650039178e-07,
+          "raw": 2.208296523420472e-07
+        },
+        "unsupported": {
+          "cpu": 0,
+          "cuda": 0,
+          "issues_with_different_counts": 0
+        },
+        "values": 51975,
+        "worst": {
+          "cpu": 0.3933053429764982,
+          "cuda": 0.39330511263729084,
+          "field": "context/forecast-16",
+          "origin": 12,
+          "tag": "R19082804487666-3-2070"
+        }
+      },
+      "peak_skill_pct_and_ci": {
+        "16": {
+          "cpu": [
+            -0.21439215184003851,
+            -0.401129044280611,
+            -0.012793993602517977
+          ],
+          "cuda": [
+            -0.2143915619332994,
+            -0.4011285452826032,
+            -0.012793410557795499
+          ],
+          "max_abs_percentage_points": 5.899067391235135e-07,
+          "same_signs": true
+        },
+        "8": {
+          "cpu": [
+            -0.21439215184003851,
+            -0.4025927873261941,
+            -0.010474558568416833
+          ],
+          "cuda": [
+            -0.2143915619332994,
+            -0.4025922651369936,
+            -0.010473850430448945
+          ],
+          "max_abs_percentage_points": 7.081379678874206e-07,
+          "same_signs": true
+        }
+      },
+      "sha256": {
+        "cpu": {
+          "cases.csv": "fedb0e50ca6888b060557e59623835b4f559d1506f03937b589feab15b82e198",
+          "reliability.csv": "8259addf586806743333f5309e0328a68eef827732471c525aee4c983bd1431f",
+          "run.json": "95d36d38fbf6fc242c0ce3b50e6e1ae172a69df80931d4a696f714c540f66c23",
+          "summary.json": "f301b4504507c3590cdb2dbe5229140284e30c8679e796040ef71c4eb05354ea"
+        },
+        "cuda": {
+          "cases.csv": "877d54ef3fbf05398c5b70f3fa68c4aebb8a6b8826f5c7e5f5609a380eba1b01",
+          "reliability.csv": "50b401e78f8397495085cec972f3ae4466a872480cfdedfc1fb2fac43e98ad40",
+          "run.json": "818d54a9be316cb655d429bb5d2e8b44cad544e9ae97cb6f30cac167ab47d228",
+          "summary.json": "6f7e57e0b74e8e557871175257843a9ab93275ef73d5c9f45a28fd30b14c06e6"
+        }
+      }
+    },
+    "sep": {
+      "bins": {
+        "bins": 486,
+        "different_count_or_hit_bins": 180,
+        "minimum_by_method": {
+          "context": 38,
+          "global": 50,
+          "raw": 46
+        },
+        "minimum_reassignments": 134
+      },
+      "cell_forecasts": 8183808,
+      "issues": 888,
+      "paired": {
+        "counts_matched": 7992,
+        "max_abs": 1.9373996890115208e-07,
+        "max_by_method": {
+          "context": 1.9373996890115208e-07,
+          "global": 1.9221879837827416e-07,
+          "raw": 1.8271855967144646e-07
+        },
+        "unsupported": {
+          "cpu": 1,
+          "cuda": 1,
+          "issues_with_different_counts": 0
+        },
+        "values": 39960,
+        "worst": {
+          "cpu": 0.36903067068009526,
+          "cuda": 0.36903047694012636,
+          "field": "context/forecast-16",
+          "origin": 24,
+          "tag": "R19093018217557-4-0977"
+        }
+      },
+      "peak_skill_pct_and_ci": {
+        "16": {
+          "cpu": [
+            -0.39990787946778844,
+            -0.7288179168357386,
+            0.10608475021732987
+          ],
+          "cuda": [
+            -0.3999072851242739,
+            -0.7288173897116633,
+            0.10608526968508117
+          ],
+          "max_abs_percentage_points": 5.943435145150389e-07,
+          "same_signs": true
+        },
+        "8": {
+          "cpu": [
+            -0.39990787946778844,
+            -0.8222256552089142,
+            0.127591204642896
+          ],
+          "cuda": [
+            -0.3999072851242739,
+            -0.8222251327915432,
+            0.12759188076208042
+          ],
+          "max_abs_percentage_points": 6.761191844173453e-07,
+          "same_signs": true
+        }
+      },
+      "sha256": {
+        "cpu": {
+          "cases.csv": "412d5070cfe6dbe54bb0e6be7c3ba7c4277dbd8bf6c7089e3d7459d4a68d001d",
+          "reliability.csv": "fe174e7d5ccd045d158f189e7c60d76dc45c387f4fe44ac2ab336c484ddb1f8d",
+          "run.json": "82a42c8f81601ed87bd861074cf186955e76f8aa8395219ebfb2e231ff866ca6",
+          "summary.json": "e35e081c9803315f941a9efb1ac6c90bc764c5418894866a89a37680282e3d0d"
+        },
+        "cuda": {
+          "cases.csv": "9f3007584c6e96bb2a4334042d0458f6520cc548d5cba24a60c9644c134afa48",
+          "reliability.csv": "bd96bec9f960d7ac948b147a7e28c0dfbf394ad02d94a20c190a351ea9019409",
+          "run.json": "9f99e58d08898ca50de756f1b81501c135e50f3c59b7679fc694bdbed08199c3",
+          "summary.json": "dff9aa43bc9a04a6335414b787f9dcfcdf8bc746d47acf427b17a1e60fee72a2"
+        }
+      }
+    }
+  }
+}

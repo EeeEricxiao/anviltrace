@@ -89,9 +89,11 @@ python -m study.audit
 python -m study.readout
 python -m study.peak.audit
 python -m study.peak.readout
+python -m study.peak.web
+python -m study.peak.crosscheck
 ```
 
-上述命令检查数据一致性。重新训练、从原始数据重算全部 9,453 次预报以及跨平台核对的步骤见[复现指南](study/README.md)与[性能记录](docs/performance.md)。
+上述命令检查数据一致性。重新训练、从原始数据重算原研究的 9,453 次预报与[后续研究的 5,502 次预报](docs/performance.md#replaying-the-three-periods-on-cpu)，以及跨平台核对的步骤见[复现指南](study/README.md)与[性能记录](docs/performance.md)。
 
 ## 使用范围与许可
 

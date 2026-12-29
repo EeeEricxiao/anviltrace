@@ -77,7 +77,7 @@ print(cell["point"][-1], cell["by"][-1], cell["run_by"][-1])
 
 A 712,787-parameter [encoder and decoder](src/anviltrace/model.py) mixes a local categorical distribution with three scales of the last observed image sampled along learned paths. The [rank process](docs/rank.md) preserves the ordered threshold probabilities and gives exact first-hit probabilities without trajectory sampling. It models one cell at a time. It cannot give a joint probability over a region.
 
-The [CUDA operator](src/anviltrace/rank.cu) differentiates the recurrence. The [browser engine](lab/engine.c) implements the model in C with SIMD128. [Timings and numerical checks](docs/performance.md) cover individual kernels, complete forecasts and independent replays of 9,453 issues.
+The [CUDA operator](src/anviltrace/rank.cu) differentiates the recurrence. The [browser engine](lab/engine.c) implements the model in C with SIMD128. [Timings and numerical checks](docs/performance.md) cover individual kernels, complete forecasts and independent replays of 9,453 original issues and [5,502 follow-up issues](docs/performance.md#replaying-the-three-periods-on-cpu).
 
 To check the published study from the repository root using only NumPy, run
 
@@ -87,6 +87,8 @@ python -m study.audit
 python -m study.readout
 python -m study.peak.audit
 python -m study.peak.readout
+python -m study.peak.web
+python -m study.peak.crosscheck
 ```
 
 The audit checks internal consistency. The [reproduction guide](study/README.md) covers raw observations, training, the frozen evaluator and independent reruns.

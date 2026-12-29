@@ -1,0 +1,9 @@
+{
+  "backend": "torch",
+  "batch": 8,
+  "cases_sha256": "412d5070cfe6dbe54bb0e6be7c3ba7c4277dbd8bf6c7089e3d7459d4a68d001d",
+  "freeze_sha256": "82b54c43343f6eb1838fdba1bea46a4cd956dd504198b36715cce131bb8f7b85",
+  "max_error": 1.5543122344752192e-15,
+  "panel_sha256": "7aae28afcc939917c1331c765fe19c1ceff9c54335bf0450f3b25a0abcea435b",
+  "reliability_sha256": "fe174e7d5ccd045d158f189e7c60d76dc45c387f4fe44ac2ab336c484ddb1f8d"
+}
