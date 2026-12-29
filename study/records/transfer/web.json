@@ -1,0 +1,67 @@
+{
+  "split": "transfer",
+  "events": 1466,
+  "issues": 4398,
+  "node": "v24.22.3",
+  "pooled_sha256": "ddaade2b007dc97c2bd0f8396b212f3648c3e651059a1bc9408c487cc99693d9",
+  "model_sha256": "a354f1aae71c639a5b168c91764f9641e055755d60634fdc32684cb9826aa45d",
+  "wasm_sha256": "e1d10e4a57c687b3594434c57e3e6577c8985a76df35b9cd8dbedf805a776d29",
+  "exported_sha256": "6187add583ab2d084e06503362b44fea6ef6e02e6111891389913f72696a4e17",
+  "cases_sha256": "26d7e24d6b6ffc2f42f65a5af838e493651aa5355f0ebc3967a0c030ec7f6eea",
+  "metrics": {
+    "point/main-4357": {
+      "mean": 0.016902887369098684,
+      "max_abs_issue_error": 5.392798728409698e-9,
+      "mean_abs_issue_error": 5.021714569435157e-10,
+      "published": 0.01690288727339474
+    },
+    "first/main-4357": {
+      "mean": 0.015465567936409751,
+      "max_abs_issue_error": 4.7363581043291525e-9,
+      "mean_abs_issue_error": 5.391621777685205e-10,
+      "published": 0.015465567894041164
+    },
+    "time/main-4357": {
+      "mean": 0.07845940508300649,
+      "max_abs_issue_error": 1.1419080292451866e-8,
+      "mean_abs_issue_error": 1.4040281892483792e-9,
+      "published": 0.07845940497993448
+    },
+    "first/constant-4357": {
+      "mean": 0.015654957985814212,
+      "max_abs_issue_error": 4.682612235462624e-9,
+      "mean_abs_issue_error": 5.479504362542478e-10,
+      "published": 0.015654958006595582
+    },
+    "time/constant-4357": {
+      "mean": 0.07883794989480591,
+      "max_abs_issue_error": 1.2279013722471532e-8,
+      "mean_abs_issue_error": 1.4576275475666794e-9,
+      "published": 0.07883794971664781
+    },
+    "first/independent": {
+      "mean": 0.01739985688033717,
+      "max_abs_issue_error": 9.576600588923068e-9,
+      "mean_abs_issue_error": 1.4596398408484967e-9,
+      "published": 0.01739985571794618
+    },
+    "time/independent": {
+      "mean": 0.08451256126381589,
+      "max_abs_issue_error": 2.497480225405191e-8,
+      "mean_abs_issue_error": 3.843371668701081e-9,
+      "published": 0.08451255854594258
+    },
+    "first/shared": {
+      "mean": 0.018211687266525774,
+      "max_abs_issue_error": 6.377662779832871e-9,
+      "mean_abs_issue_error": 9.11483406079939e-10,
+      "published": 0.018211687988422754
+    },
+    "time/shared": {
+      "mean": 0.08541695994840917,
+      "max_abs_issue_error": 1.523674611481063e-8,
+      "mean_abs_issue_error": 1.8931932087959127e-9,
+      "published": 0.0854169613108994
+    }
+  }
+}
