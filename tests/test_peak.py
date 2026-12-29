@@ -194,3 +194,67 @@ def test_invalid_weights_layout_and_levels():
             peak.streak_cdf(p, r, w, length)
     with pytest.raises(ValueError, match="decrease"):
         peak.reweight(p.flip(-1), r, w)
+
+
+def test_weight_comparison_and_cuda_guards_on_cpu():
+    p, r, w = fixture()
+    with pytest.raises(ValueError, match="at least one"):
+        peak.compare_weights(p, r)
+    with pytest.raises(ValueError, match="CUDA"):
+        peak.compare_weights(p, r, w, backend="cuda")
+    for output, weight in zip(peak.compare_weights(p, r, w, 1 / w), (w, 1 / w), strict=True):
+        for x, y in zip(output, peak.reweight(p, r, weight), strict=True):
+            close(x, y)
+
+
+@pytest.mark.cuda
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA runtime required")
+@pytest.mark.parametrize("boundaries", [False, True])
+def test_cap_kernel_directly_against_full_band_state(boundaries):
+    pytest.importorskip("cuda.bindings")
+    stream = torch.cuda.Stream()
+    with torch.cuda.stream(stream):
+        g = torch.Generator().manual_seed(927)
+        p = (
+            torch.rand((3, 12, 6, 5, 7), generator=g, dtype=torch.float64)
+            .pow(5)
+            .sort(2, descending=True)
+            .values
+        )
+        r = torch.rand((3, 11, 5, 7), generator=g, dtype=torch.float64)
+        w = torch.exp(torch.rand((3, 7, 5, 7), generator=g, dtype=torch.float64) * 6)
+        if boundaries:
+            p = (p * 8).round() / 8
+            r[0], r[1] = 0, 1
+            p[:, 0, :, 0, 0] = 0
+            p[:, -1, :, 0, 0] = 1
+            w[0, :, 0, 0] = 1
+            w[0, 0, 0, 0] = 4096
+        p, r, w = (a.cuda().transpose(-1, -2) for a in (p, r, w))
+        baseline = peak.compare_weights(p, r, w, 1 / w)
+        projected = peak.compare_weights(p, r, w, 1 / w, backend="cuda")
+        for result, reference in zip(projected, baseline, strict=True):
+            for value, goal in zip(result, reference, strict=True):
+                torch.testing.assert_close(value, goal, rtol=5e-12, atol=2e-12)
+            assert (result.cdf.diff(dim=1) >= 0).all()
+            assert (result.cdf.diff(dim=2) <= 2e-12).all()
+            assert (result.cdf >= result.point - 2e-12).all()
+            close(result.peak.sum(1), torch.ones_like(r[:, 0]))
+        stream.synchronize()
+
+
+@pytest.mark.cuda
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA runtime required")
+def test_cap_kernel_wont_silently_drop_gradients_or_excessive_weights():
+    pytest.importorskip("cuda.bindings")
+    p, r, w = (a.cuda() for a in fixture())
+    with pytest.raises(ValueError, match="differentiation"):
+        peak.reweight(p.requires_grad_(), r, w, backend="cuda")
+    with pytest.raises(ValueError, match="differentiation"):
+        peak.reweight(p.detach(), r, w.requires_grad_(), backend="cuda")
+    scales = torch.ones_like(w)
+    scales[:, 0] = 4097
+    with pytest.raises(ValueError, match="4096"):
+        peak.reweight(p.detach(), r, scales, backend="cuda")
+    with pytest.raises(ValueError, match="12 leads"):
+        peak.reweight(p[:, :4].detach(), r[:, :3], w.detach(), backend="cuda")

@@ -8,6 +8,7 @@ use float64. Cells are queried separately and have no joint spatial law.
 
 from __future__ import annotations
 
+import math
 from typing import NamedTuple
 
 import torch
@@ -149,8 +150,12 @@ def reweight(p: Tensor, keep: Tensor, weight: Tensor, *, backend: Backend = "tor
     counts the number of levels reached. The returned point and by-time arrays
     have the shape of p. The terminal PMF has the shape of weight. All outputs
     use float64. Slicing the inputs changes the definition of the peak.
+    The optional CUDA backend is for 12-step, six-threshold inference. Its
+    cap differences require a weight ratio at most 4096 for numerical stability.
     """
     p, keep, weight = _inputs(p, keep, weight)
+    if backend == "cuda":
+        return _basis(p, keep).project(weight)
     if backend != "torch":
         raise ValueError("unknown reweighting backend")
     b, t, k, *space = p.shape
@@ -187,3 +192,61 @@ def streak_cdf(p: Tensor, keep: Tensor, weight: Tensor, length: int) -> Tensor:
     if p.ndim != 3 or type(length) is not int or not 1 <= length <= p.shape[1]:
         raise ValueError("expected selected cells and a run length in 1..number of leads")
     return _selected(p, keep, weight).spells(length)
+
+
+class _Basis(NamedTuple):
+    joint: Tensor
+    prior: Tensor
+
+    def project(self, weight):
+        if torch.is_grad_enabled() and weight.requires_grad:
+            raise ValueError("use the tensor backend for differentiation")
+        if (weight < 1 / 4096).any():
+            raise ValueError("use the tensor backend for peak weight ratios above 4096")
+        # A is either a hit at t or its first occurrence at t. At level k
+        # the joint event A and M <= m is empty for m <= k. Summation by
+        # parts leaves exactly K-k terms, including the unrestricted last one.
+        tail = weight[:, 1:]
+        delta = torch.cat((tail[:, :-1] - tail[:, 1:], tail[:, -1:]), 1)
+        factors = delta.unsqueeze(0).unsqueeze(2)
+        sections = self.joint.split((6, 5, 4, 3, 2, 1), dim=3)
+        mass = torch.stack(
+            [(joint * factors[:, :, :, k:]).sum(3) for k, joint in enumerate(sections)], dim=3
+        )
+        target = self.prior * weight
+        normal = target.sum(1, keepdim=True)
+        point, first = (mass / normal[:, None]).clamp_min(0).unbind()
+        return Reweighted(point.clamp_max(1), first.cumsum(1).clamp_max(1), target / normal)
+
+
+def _basis(p, keep):
+    from ._nvrtc import launch
+
+    if not p.is_cuda or p.shape[1:3] != (12, 6) or p.dtype != torch.float64:
+        raise ValueError("the peak kernel expects 12 leads and 6 levels on CUDA")
+    if torch.is_grad_enabled() and (p.requires_grad or keep.requires_grad):
+        raise ValueError("use the tensor backend for differentiation")
+    _layout(p, keep, False)
+    b, t, _, *space = p.shape
+    sites = math.prod(space)
+    jobs = b * 21 * sites
+    if t * jobs >= 2**31:
+        raise ValueError("peak grid exceeds CUDA indexing limits")
+    joint = p.new_empty(2, b, t, 21, *space)
+    buffers = (p.contiguous(), keep.contiguous(), joint[0], joint[1])
+    launch("peak.cu", "peak_grid", buffers, [sites, jobs], jobs, lanes=32)
+    return _Basis(joint, peak_pmf(p, keep, validate=False))
+
+
+def compare_weights(
+    p: Tensor, keep: Tensor, *weights: Tensor, backend: Backend = "torch"
+) -> tuple[Reweighted, ...]:
+    """Evaluate several changes of measure on one forecast. CUDA reuses all cap queries."""
+    if not weights:
+        raise ValueError("supply at least one set of peak weights")
+    if backend != "cuda":
+        return tuple(reweight(p, keep, w, backend=backend) for w in weights)
+    p, keep, first = _inputs(p, keep, weights[0])
+    scaled = (first, *(_inputs(p, keep, w)[2] for w in weights[1:]))
+    basis = _basis(p, keep)
+    return tuple(basis.project(w) for w in scaled)

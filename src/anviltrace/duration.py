@@ -7,43 +7,13 @@ positive number of thresholds. Neither backend samples trajectories.
 
 from __future__ import annotations
 
-import ctypes
-import functools
 import math
-from importlib.resources import files
 
 import torch
 from torch import Tensor
 
 from .arrival import Backend, _layout
 from .spells import count_pmf, streak_cdf
-
-
-@functools.cache
-def _load(context, device):
-    from cuda.bindings import driver, nvrtc
-
-    from ._device import _check
-
-    major, minor = torch.cuda.get_device_capability(device)
-    src = files("anviltrace").joinpath("duration.cu").read_bytes()
-    prog = _check(nvrtc.nvrtcCreateProgram(src, b"duration.cu", 0, [], []))
-    try:
-        opts = [b"--std=c++17", f"--gpu-architecture=sm_{major}{minor}".encode("ascii")]
-        (code,) = nvrtc.nvrtcCompileProgram(prog, len(opts), opts)
-        if int(code):
-            log = b" " * int(_check(nvrtc.nvrtcGetProgramLogSize(prog)))
-            _check(nvrtc.nvrtcGetProgramLog(prog, log))
-            raise RuntimeError(log.rstrip(b"\0").decode("utf8", errors="replace"))
-        image = b" " * int(_check(nvrtc.nvrtcGetCUBINSize(prog)))
-        _check(nvrtc.nvrtcGetCUBIN(prog, image))
-    finally:
-        _check(nvrtc.nvrtcDestroyProgram(prog))
-    module = _check(driver.cuModuleLoadData(image))
-    return module, {
-        k: _check(driver.cuModuleGetFunction(module, k.encode("ascii")))
-        for k in ("count_grid", "streak_grid")
-    }
 
 
 def _cuda(p, keep, length):
@@ -57,41 +27,15 @@ def _cuda(p, keep, length):
     width = t + int(length is None)
     if max(p.numel(), width * jobs) >= 2**31:
         raise ValueError("duration grid exceeds CUDA indexing limits")
-    try:
-        from cuda.bindings import driver
-    except ImportError as exc:
-        raise RuntimeError("Install anviltrace[cuda] for the duration kernels") from exc
-    from ._device import _check, _tensor_context
+    from ._nvrtc import launch
 
     p, keep = p.contiguous(), keep.contiguous()
     result = p.new_empty((b, width, k, *space))
     symbol = "count_grid" if length is None else "streak_grid"
-    buffers = [ctypes.c_void_p(a.data_ptr()) for a in (p, keep, result)]
     dims = [sites, k, jobs]
     if length is not None:
         dims.append(length)
-    args = [*buffers, *(ctypes.c_int32(i) for i in dims)]
-    ptrs = (ctypes.c_void_p * len(args))(*(ctypes.addressof(a) for a in args))
-    with torch.cuda.device(p.device), _tensor_context(driver, p) as ctx:
-        _, kernels = _load(ctx, p.device)
-        stream = torch.cuda.current_stream(p.device)
-        threads = 128
-        jobs_per_block = threads // 16
-        _check(
-            driver.cuLaunchKernel(
-                kernels[symbol],
-                (jobs + jobs_per_block - 1) // jobs_per_block,
-                1,
-                1,
-                threads,
-                1,
-                1,
-                0,
-                driver.CUstream(stream.cuda_stream),
-                ctypes.addressof(ptrs),
-                0,
-            )
-        )
+    launch("duration.cu", symbol, (p, keep, result), dims, jobs, lanes=16)
     return result
 
 
