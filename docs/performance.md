@@ -1,0 +1,87 @@
+# Timings and numerical agreement
+
+[Study setup](../study/README.md) · [Browser build](../lab/README.md) · [Statistical results](results.md)
+
+These measurements answer three questions. How much work is required to integrate the rank process on a GPU? How quickly can the offline engine recompute a map on a CPU? How closely do the deployed paths reproduce the recorded predictions and scores?
+
+All timings below are from one laptop and twelve fixed histories. The [GPU](../study/records/benchmark.json) and [WebAssembly](../study/records/web-benchmark.json) records include raw samples and the same input digest. Four validation events each supply three different forecast origins. The browser wrapper returns a full single-issue prediction on the host. GPU operations use resident tensors. Their timings have different boundaries.
+
+## WebAssembly SIMD128
+
+The released [C engine](../lab/engine.c) evaluates four neighboring cells together in the first-hit recurrence. A single summed-area table supplies both pooled categorical histograms. The largest intermediate count is 9,216, exactly representable in float32. The table borrows convolution padding storage before the first layer runs. A vectorized finite-value check rejects NaNs and infinities without short-circuiting on normal inputs.
+
+[Measure the two builds](../lab/benchmark.mjs) with the same float32 export and [worker wrapper](../lab/runtime.js). Node 24.22.3, Windows x64, Intel Core Ultra 9 275HX, one thread for inference. The earlier build is [c58b067](https://github.com/EeeEricxiao/anviltrace/commit/c58b067d7782a66db984954ceb381e45c0dfbe99). Both use Zig 0.14.1 with the same flags and 24 MiB of linear memory.
+
+| Single-issue call | Earlier median | Release median | Release p10–p90 | Faster pairs |
+| --- | ---: | ---: | ---: | ---: |
+| Full model with learned CDF | 36.980 ms | 33.273 ms | 32.717–33.852 ms | 48/48 |
+| Recompute CDF with retention 0.68 | 4.836 ms | 1.400 ms | 1.376–2.120 ms | 48/48 |
+| At least three hits and a run of three at level 133 | 2.453 ms | 2.434 ms | 2.365–2.635 ms | 21/48 |
+
+Median latency fell by **10.0%** for the complete forecast and **71.1%** for recomputing a fixed-rate CDF. The duration code remained unchanged and its timings overlap. This comparison informed implementation choices. Hardware, thermal state, runtime tiering and garbage collection can change the speed. Mobile hardware was not profiled.
+
+Each module processed twelve warmup histories followed by four rotations through all histories. The order of the two modules alternated, so each ran first twice for each history. Output comparisons run outside the timers. The full prediction includes input validation, copying observations, inference and copying 8,368,128 bytes of results out of WebAssembly. Timing excludes loading, compilation, decompression, worker messages and DOM updates. The static model export occupies 2,846,736 bytes. The import-free module occupies 21,242 bytes. Linear memory excludes JavaScript storage.
+
+### Repeat the comparison
+
+Build the [split site](../lab/README.md#rebuild) first. Run the first command by itself to measure just the current module. The remaining commands use Git history to compile the earlier C implementation. The example assumes Zig is on PATH.
+
+```sh
+node lab/benchmark.mjs scratch/demo/site scratch/clips scratch/current.json
+git archive --format=zip --output=scratch/previous.zip c58b067d7782a66db984954ceb381e45c0dfbe99 lab
+python -m zipfile -e scratch/previous.zip scratch/previous
+python scratch/previous/lab/compile.py scratch/previous.wasm
+node lab/benchmark.mjs scratch/demo/site scratch/clips scratch/paired.json scratch/previous.wasm
+```
+
+## Differentiable first passage on CUDA
+
+The [GPU benchmark](../study/benchmark.py) compares [tensor operations](../src/anviltrace/arrival.py) with the [specialized kernel](../src/anviltrace/rank.cu) on arrays of 12 issues × 12 leads × 6 thresholds × 96 × 96 cells. The forward operation integrates the probability of at least one hit at every lead. The gradient measurement runs a fresh forward calculation and differentiates with respect to both exceedance probabilities and transition rates.
+
+NVIDIA RTX 5070 Ti Laptop GPU, CUDA 12.8, PyTorch 2.11.0+cu128. Each operation has eight warmups, then 32 timed trials. CUDA events measure synchronized completion. The starting operation rotates between trials. Extra memory is the maximum increase in PyTorch allocated tensor bytes over the per-call baseline.
+
+| Operation | p10 ms | Median ms | p90 ms | Extra MiB |
+| --- | ---: | ---: | ---: | ---: |
+| First-hit CDF, tensor | 5.204 | 6.016 | 7.340 | 89.2 |
+| First-hit CDF, CUDA | 0.208 | 0.268 | 0.435 | 30.4 |
+| CDF and gradients, tensor | 26.917 | 29.329 | 30.751 | 741.6 |
+| CDF and gradients, CUDA | 0.649 | 0.866 | 1.167 | 93.4 |
+| Count distribution, CUDA | 2.249 | 2.287 | 2.401 | 32.9 |
+| Run of three, CUDA | 1.351 | 1.376 | 1.446 | 30.4 |
+| Complete model, one issue | 2.875 | 3.200 | 3.893 | 26.7 |
+| Complete model, twelve issues | 8.618 | 9.066 | 10.050 | 299.0 |
+
+The first-hit operator alone took **22.5×** as long with tensor operations in the forward measurement and **33.9×** as long including gradients, by ratios of medians. These factors apply only to that operator. The complete model also evaluates the encoder, observed histogram transport and distribution heads. It returns the point and first-hit forecasts. Count and run queries are separate. These timings exclude compilation, disk reads and host transfers.
+
+Maximum absolute differences for the measured array were 1.19 × 10⁻⁷ for the CDF, 2.86 × 10⁻⁶ for the probability gradient and 9.54 × 10⁻⁷ for the transition gradient. The [rank derivation](rank.md) discusses ties.
+
+```sh
+python -m study.benchmark scratch/clips --output scratch/gpu.json
+```
+
+## Checks at different levels
+
+The following quantities use different units. Errors between probabilities at a single pixel can be larger than differences between scores averaged over a grid.
+
+* **Cell integrals.** The [CDF test](../lab/check.mjs) compared the browser calculation against an independent JavaScript rank law. The largest absolute discrepancy was 1.76 × 10⁻⁷ or less. The [count and run tests](../lab/duration.test.mjs) checked 66,576 law evaluations with maximum absolute error 4.18 × 10⁻⁷ or less.
+* **Maps.** The [parity record](../study/records/parity.json) compares WebAssembly with CPU PyTorch on 35 inputs including synthetic limits and real issues. The largest errors were 8.87 × 10⁻⁶ for single-scan probabilities, 8.29 × 10⁻⁶ for the learned CDF, 4.24 × 10⁻⁶ for retention and 3.14 × 10⁻⁴ pooled cells for backward displacements.
+* **Named predictors.** The [installed CPU package](../study/records/deployment.json) evaluated 10 clips at 3 origins using 9 individual fits and their three-main-fit mixture. The worst absolute difference across the three primary scoring functions and all 300 predictions was below 2.36 × 10⁻⁸.
+* **Training.** The [repeat fits](../study/records/reproduction.json) and [repeat evaluations](../study/records/rescore.json) use the original software and hardware setup. Their 27 regenerated result files matched byte for byte. [Full instructions](../study/README.md).
+
+### Every recorded issue
+
+Compare the original evaluation against two separate inference paths. The [CPU path](../study/cpu_replay.py) starts from native observations with independent pooling and computes six scores per issue. The [Node replay](../lab/replay.mjs) uses the pooled input, WebAssembly model and a separate scorer for nine scores per issue. Each entry below is a maximum absolute issue-score difference.
+
+| Panel | Issues | CPU | WebAssembly |
+| --- | ---: | ---: | ---: |
+| [Validation](../study/records/validation) | 1,905 | 3.32 × 10⁻⁸ | 5.44 × 10⁻⁸ |
+| [Storm test](../study/records/test) | 3,150 | 3.93 × 10⁻⁸ | 5.47 × 10⁻⁸ |
+| [Transfer](../study/records/transfer) | 4,398 | 2.27 × 10⁻⁸ | 2.50 × 10⁻⁸ |
+
+A separate byte comparison uses the earlier WebAssembly implementation as the reference. It streams the five prediction fields, three alternative CDFs and a pair of duration maps per issue through the same wrapper. For the last pair, the level, run length and rank policy rotate through 288 combinations. Each `web.json` holds the reference engine digest, byte count and digest of the ordered output stream. Across all three panels the two implementations agreed on 162,738,008,064 bytes. Only digests and summary statistics are stored.
+
+With the [full cache](../study/README.md#3-prepare-the-full-data) and both compiled modules, run this command for `validation`, `test` and `transfer` using separate output files.
+
+```sh
+node lab/replay.mjs scratch/data scratch/demo/site/engine.wasm scratch/demo/site/network.avm test scratch/test-web.json scratch/previous.wasm
+```

@@ -97,10 +97,17 @@ for (let j = 0; j < 4; j++) {
   const bad = await engine.create(wasm, corrupted);
   assert.throws(() => bad.predict(history));
 }
-const corrupted = Buffer.from(weights);
-corrupted.writeFloatLE(NaN, 64);
-const bad = await engine.create(wasm, corrupted);
-assert.throws(() => bad.predict(history));
+// Test each SIMD lane, including the last weight. The exponent mask
+// must reject both signs of infinity as well as noncanonical NaNs.
+for (const [lane, bits] of [
+  0x7f800000, 0xff800000, 0x7f800001, 0xffc00001,
+].entries()) {
+  const corrupted = Buffer.from(weights);
+  corrupted.writeUInt32LE(bits, weights.length - 16 + lane * 4);
+  const bad = await engine.create(wasm, corrupted);
+  assert.throws(() => bad.predict(history), /\(-2\)/);
+  assert.throws(() => bad.arrivals(0.68));
+}
 await assert.rejects(() => engine.create(wasm, weights.subarray(1)));
 for (const rate of [0, 0.3, 0.67, 0.99, 1]) {
   const altered = z.arrivals(rate);

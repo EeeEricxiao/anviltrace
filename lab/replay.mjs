@@ -97,7 +97,8 @@ function inputs(split) {
   return { summary, rows, fit: JSON.parse(fit.toString("ascii")) };
 }
 
-export async function replay(root, wasm, packed, split) {
+// Optional comparison runs an earlier engine with the very same weights.
+export async function replay(root, wasm, packed, split, reference = null) {
   if (!Object.hasOwn(sizes, split))
     throw new Error("Use validation, test or transfer");
   const { summary, rows, fit } = inputs(split);
@@ -105,6 +106,15 @@ export async function replay(root, wasm, packed, split) {
   assert.equal(packed.subarray(16, 48).toString("hex"), expected);
   const engine = await AnvilEngine.create(wasm, packed);
   const rates = [-1, fit.retention[methods[0]], 0, 1];
+  const previous = reference && (await AnvilEngine.create(reference, packed));
+  const maps = createHash("sha256");
+  const bytes = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
+  let compared = 0;
+  function equal(a, b, name) {
+    assert.ok(bytes(a).equals(bytes(b)), "different float32 bytes in " + name);
+    maps.update(bytes(a));
+    compared += a.byteLength;
+  }
   const metrics = {};
   const seen = new Set(),
     hash = createHash("sha256");
@@ -128,9 +138,20 @@ export async function replay(root, wasm, packed, split) {
       const end = (t + 1) * 2 * pixels;
       const history = raw.subarray(end - 26 * pixels, end);
       const result = engine.predict(history);
+      if (previous) {
+        const old = previous.predict(history);
+        for (const name of ["point", "cdf", "keep", "offset", "blend"])
+          equal(result[name], old[name], id + "/" + t + "/" + name);
+      }
       const future = raw.subarray(end, end + 24 * pixels);
       for (let m = 0; m < methods.length; m++) {
         const cdf = m ? engine.arrivals(rates[m]) : result.cdf;
+        if (previous && m)
+          equal(
+            cdf,
+            previous.arrivals(rates[m]),
+            id + "/" + t + "/" + methods[m],
+          );
         for (const [task, value] of Object.entries(
           score(result.point, cdf, future),
         )) {
@@ -153,6 +174,20 @@ export async function replay(root, wasm, packed, split) {
             error,
           );
         }
+      }
+      if (previous) {
+        // Cycle all 6 x 12 x 4 combinations, one map pair per issue.
+        const seq = i + j;
+        const args = [
+          seq % 6,
+          1 + (Math.floor(seq / 6) % 12),
+          rates[Math.floor(seq / 72) % 4],
+        ];
+        equal(
+          engine.duration(...args),
+          previous.duration(...args),
+          id + "/" + t + "/spells",
+        );
       }
     }
     if ((i / 3 + 1) % 100 === 0)
@@ -181,6 +216,16 @@ export async function replay(root, wasm, packed, split) {
     exported_sha256: sha(packed),
     cases_sha256: summary.files["cases.csv"],
     metrics,
+    ...(previous
+      ? {
+          bitwise: {
+            reference_sha256: sha(reference),
+            output_sha256: maps.digest("hex"),
+            bytes: compared,
+            duration_pairs: rows.length,
+          },
+        }
+      : {}),
   };
 }
 
@@ -188,10 +233,10 @@ if (
   process.argv[1] &&
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  const [root, wasm, packed, split, out] = process.argv.slice(2);
-  if (!out)
+  const [root, wasm, packed, split, out, reference] = process.argv.slice(2);
+  if (!out || process.argv.length > 8)
     throw new Error(
-      "node lab/replay.mjs DATA ENGINE NETWORK SPLIT OUTPUT.json",
+      "node lab/replay.mjs DATA ENGINE NETWORK SPLIT OUTPUT.json [REFERENCE_WASM]",
     );
   if (fs.existsSync(out)) throw new Error("Output exists");
   const result = await replay(
@@ -199,6 +244,7 @@ if (
     fs.readFileSync(wasm),
     fs.readFileSync(packed),
     split,
+    reference ? fs.readFileSync(reference) : null,
   );
   fs.writeFileSync(out, JSON.stringify(result, null, 2) + "\n", { flag: "wx" });
   const worst = Math.max(

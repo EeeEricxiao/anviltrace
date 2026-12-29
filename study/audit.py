@@ -251,6 +251,57 @@ def parity(base, model, exports):
             require(0 <= mean <= worst <= peak and mean <= avg, "map parity tolerance")
 
 
+# Import-free baseline compiled at c58b067 with the same Zig build recipe.
+REFERENCE_ENGINE = "e1d10e4a57c687b3594434c57e3e6577c8985a76df35b9cd8dbedf805a776d29"
+
+
+def web_benchmark(result, batch, exports):
+    require(
+        (result["wasm_sha256"], result["exported_sha256"]) in exports
+        and result["reference_sha256"] == REFERENCE_ENGINE
+        and result["batch_sha256"] == batch,
+        "web timing inputs",
+    )
+    require(
+        result["memory_bytes"] == 24 * 2**20
+        and result["returned_bytes"] == 227 * 96**2 * 4
+        and result["warmup"] == 12
+        and result["repeats"] == 48,
+        "web timing design",
+    )
+    names = {
+        prefix + kind for prefix in ("", "reference_") for kind in ("predict", "fixed", "spells")
+    }
+    require(set(result["results"]) == names, "web timing coverage")
+    for key, row in result["results"].items():
+        samples = np.asarray(row["milliseconds"], np.float64)
+        require(
+            samples.shape == (48,) and np.isfinite(samples).all() and samples.min() > 0,
+            "invalid web samples for " + key,
+        )
+        np.testing.assert_allclose(
+            np.quantile(samples, [0.1, 0.5, 0.9]),
+            [row[f"p{p}_ms"] for p in (10, 50, 90)],
+            rtol=1e-12,
+            atol=1e-12,
+        )
+
+
+def exact_web(record):
+    bitwise = record["bitwise"]
+    # Point, CDF, retention, displacement, blend, three other CDFs and
+    # one pair of hit-count and run maps for every lead.
+    channels = 72 + 72 + 11 + 24 + 48 + 3 * 72 + 2 * 12
+    require(
+        bitwise["reference_sha256"] == REFERENCE_ENGINE
+        and record["wasm_sha256"] != REFERENCE_ENGINE
+        and is_digest(bitwise["output_sha256"])
+        and bitwise["bytes"] == record["issues"] * 96**2 * channels * 4
+        and bitwise["duration_pairs"] == record["issues"],
+        "web output comparison",
+    )
+
+
 def check(base, models=None, root=None, site=None):
     lock = freeze.check(root=base.parent.parent, models=models)
     evidence.inventory(base)
@@ -260,7 +311,8 @@ def check(base, models=None, root=None, site=None):
     reproduction(base, fit, lock)
     rescore(base, lock, read(base / "rescore.json"))
     deployment(base, fit, lock)
-    benchmark(read(base / "benchmark.json"), fit["runtime"])
+    profile = read(base / "benchmark.json")
+    benchmark(profile, fit["runtime"])
     exports = set()
     for name in SPLITS:
         evidence.panel(base, name)
@@ -274,11 +326,13 @@ def check(base, models=None, root=None, site=None):
         model = fit["weights"][PRIMARY]
         a = replay(cpu, name, model, meta, lock, False)
         b = replay(web, name, model, meta, lock, True)
+        exact_web(web)
         exports.add((web["wasm_sha256"], web["exported_sha256"]))
         print(
             f"{name}: {3 * SPLITS[name]} issues, largest score differences CPU {a:.3g}, web {b:.3g}"
         )
     require(len(exports) == 1, "mixed web runtimes")
+    web_benchmark(read(base / "web-benchmark.json"), profile["batch_sha256"], exports)
     parity(base, fit["weights"][PRIMARY], exports)
     if site is not None:
         require(

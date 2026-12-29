@@ -65,3 +65,25 @@ def test_exact_rescore_covers_all_endpoints_and_summaries(field, action, message
     panel[field] = action(panel[field])
     with pytest.raises(ValueError, match=message):
         audit.rescore(freeze.RECORDS, lock, receipt)
+
+
+def test_two_web_runtimes_use_identical_inputs_and_record_all_outputs():
+    profile = read(freeze.RECORDS / "web-benchmark.json")
+    reference = read(freeze.RECORDS / "benchmark.json")
+    record = read(freeze.RECORDS / "validation" / "web.json")
+    exports = {(record["wasm_sha256"], record["exported_sha256"])}
+
+    def check():
+        audit.web_benchmark(profile, reference["batch_sha256"], exports)
+
+    check()
+    profile["results"]["reference_fixed"]["p10_ms"] *= 0.8
+    with pytest.raises(AssertionError):
+        check()
+    profile["batch_sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="timing inputs"):
+        check()
+    audit.exact_web(record)
+    record["bitwise"]["bytes"] -= 4
+    with pytest.raises(ValueError, match="output comparison"):
+        audit.exact_web(record)

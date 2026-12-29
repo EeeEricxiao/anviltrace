@@ -223,25 +223,46 @@ static void features(void) {
         for (int j = 0; j < CLASSES; ++j)
             bank[i * 21 + j] = j == category ? 1.0f : 0.0f;
     }
+    /* One summed-area table serves both box widths. Reuse the border
+     * scratch before the first convolution. All entries are integer counts
+     * bounded by N, exactly representable as float32. Divide once, after
+     * clipping the window to the radar image. */
+    enum { PITCH = (SIDE + 1) * CLASSES };
+    _Static_assert(PITCH * (SIDE + 1) <= sizeof pad / sizeof pad[0], "histogram scratch");
+    for (int j = 0; j < PITCH; ++j)
+        pad[j] = 0;
+    for (int y = 0; y < SIDE; ++y) {
+        float acc[CLASSES] = {0};
+        float *row = pad + (y + 1) * PITCH;
+        for (int j = 0; j < CLASSES; ++j)
+            row[j] = 0;
+        for (int x = 0; x < SIDE; ++x) {
+            const float *src = bank + (y * SIDE + x) * SCALES * CLASSES;
+            float *dst = row + (x + 1) * CLASSES;
+            for (int j = 0; j < CLASSES; ++j) {
+                acc[j] += src[j];
+                dst[j] = dst[j - PITCH] + acc[j];
+            }
+        }
+    }
     for (int s = 1; s < SCALES; ++s) {
         int r = s == 1 ? 1 : 3;
-        for (int y = 0; y < SIDE; ++y)
+        for (int y = 0; y < SIDE; ++y) {
+            int lo = y > r ? y - r : 0;
+            int hi = y + r < SIDE ? y + r + 1 : SIDE;
             for (int x = 0; x < SIDE; ++x) {
-                float sum[CLASSES] = {0};
-                int n = 0;
-                for (int b = y - r; b <= y + r; ++b)
-                    if ((unsigned)b < SIDE)
-                        for (int a = x - r; a <= x + r; ++a)
-                            if ((unsigned)a < SIDE) {
-                                const float *q = bank + (b * SIDE + a) * 21;
-                                for (int j = 0; j < CLASSES; ++j)
-                                    sum[j] += q[j];
-                                ++n;
-                            }
-                float *q = bank + (y * SIDE + x) * 21 + s * CLASSES;
-                for (int j = 0; j < CLASSES; ++j)
-                    q[j] = sum[j] / n;
+                int a = x > r ? x - r : 0;
+                int b = x + r < SIDE ? x + r + 1 : SIDE;
+                float n = (hi - lo) * (b - a);
+                const float *top = pad + lo * PITCH;
+                const float *bottom = pad + hi * PITCH;
+                float *q = bank + ((y * SIDE + x) * SCALES + s) * CLASSES;
+                for (int j = 0; j < CLASSES; ++j) {
+                    int left = a * CLASSES + j, right = b * CLASSES + j;
+                    q[j] = ((bottom[right] - bottom[left]) - (top[right] - top[left])) / n;
+                }
             }
+        }
     }
 }
 
@@ -287,23 +308,31 @@ static void transport(int i) {
     }
 }
 
-static void crossing(int i, int k, float constant) {
-    float peak[T], hits[T];
+/* The CDF recurrence is serial in the lead, independent across cells.
+ * Vectorize four neighboring cells without changing the order of operations
+ * inside a forecast. Compute refresh terms in the same sequence for fixed
+ * and learned rates, including the two limiting policies. */
+_Static_assert(N % 4 == 0, "whole groups of four cells required");
+static inline void crossing4(int i, int k, float constant) {
+    const v128_t one = wasm_f32x4_splat(1.0f);
+    const v128_t fixed = wasm_f32x4_splat(constant);
+    v128_t peak[T], hits[T];
+#pragma clang loop unroll(full)
     for (int t = 0; t < T; ++t) {
         int idx = (t * K + k) * N + i;
-        float p = point[idx];
+        const v128_t p = wasm_v128_load(point + idx);
         for (int j = 0; j < t; ++j)
-            peak[j] = largest(peak[j], p);
+            peak[j] = wasm_f32x4_pmax(peak[j], p);
         peak[t] = p;
-        float f = peak[0];
+        v128_t f = peak[0];
         for (int j = 1; j <= t; ++j) {
-            float r = constant < 0 ? retention[(j - 1) * N + i] : constant;
-            float prev = hits[j - 1];
-            float fresh = prev + (1 - prev) * peak[j];
-            f = fresh + r * (f - fresh);
+            v128_t r = constant < 0 ? wasm_v128_load(retention + (j - 1) * N + i) : fixed;
+            v128_t prev = hits[j - 1];
+            v128_t fresh = wasm_f32x4_add(prev, wasm_f32x4_mul(wasm_f32x4_sub(one, prev), peak[j]));
+            f = wasm_f32x4_add(fresh, wasm_f32x4_mul(r, wasm_f32x4_sub(f, fresh)));
         }
         hits[t] = f;
-        cumulative[idx] = f;
+        wasm_v128_store(cumulative + idx, f);
     }
 }
 
@@ -311,8 +340,8 @@ API("arrivals") int arrivals(float rate) {
     if (!ready || !(rate == -1 || (rate >= 0 && rate <= 1)))
         return 0;
     for (int k = 0; k < K; ++k)
-        for (int i = 0; i < N; ++i)
-            crossing(i, k, rate);
+        for (int i = 0; i < N; i += 4)
+            crossing4(i, k, rate);
     return 1;
 }
 
@@ -322,13 +351,24 @@ static uint32_t field(int offset_bytes) {
            ((uint32_t)x[3] << 24);
 }
 
+/* Exponent 255 covers infinities and every float32 NaN bit pattern. */
+_Static_assert(FLOATS % 4 == 0 && (N * HEAD) % 4 == 0, "whole SIMD vectors required");
+static int finite4(const float *x, int count) {
+    const v128_t exponent = wasm_i32x4_splat(0x7f800000);
+    v128_t invalid = wasm_i32x4_splat(0);
+    for (int j = 0; j < count; j += 4) {
+        v128_t bits = wasm_v128_and(wasm_v128_load(x + j), exponent);
+        invalid = wasm_v128_or(invalid, wasm_i32x4_eq(bits, exponent));
+    }
+    return !wasm_v128_any_true(invalid);
+}
+
 API("predict") int predict(void) {
     ready = 0;
     if (field(0) != 0x314d5641u || field(4) != 1 || field(8) != 27 || field(12) != FLOATS)
         return -1;
-    for (int i = 0; i < FLOATS; ++i)
-        if (!__builtin_isfinite(network.data[i]))
-            return -2;
+    if (!finite4(network.data, FLOATS))
+        return -2;
     for (int t = 0; t < 13; ++t)
         for (int i = 0; i < N; ++i) {
             unsigned int j = (unsigned int)((2 * t) * N + i);
@@ -338,9 +378,8 @@ API("predict") int predict(void) {
     features();
     if (!backbone())
         return -4;
-    for (int i = 0; i < N * HEAD; ++i)
-        if (!__builtin_isfinite(logits[i]))
-            return -5;
+    if (!finite4(logits, N * HEAD))
+        return -5;
     for (int i = 0; i < N; ++i)
         transport(i);
     ready = 1;

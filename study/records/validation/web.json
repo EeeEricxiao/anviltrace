@@ -5,7 +5,7 @@
   "node": "v24.22.3",
   "pooled_sha256": "c1fcc56c1c68ef4ed60c6dd6dc1f7511cac4d5af10c2bb38da08f3fd326c4796",
   "model_sha256": "a354f1aae71c639a5b168c91764f9641e055755d60634fdc32684cb9826aa45d",
-  "wasm_sha256": "e1d10e4a57c687b3594434c57e3e6577c8985a76df35b9cd8dbedf805a776d29",
+  "wasm_sha256": "afb16b61b4afebf928b6aa821f248ba9db4ad2de57fb89300a4605a993fda449",
   "exported_sha256": "6187add583ab2d084e06503362b44fea6ef6e02e6111891389913f72696a4e17",
   "cases_sha256": "383e49a74cf885e1729df5edf890d0ef4ecad11a0218b7858c099e86c31c87d1",
   "metrics": {
@@ -63,5 +63,11 @@
       "mean_abs_issue_error": 2.5479787236232047e-9,
       "published": 0.14275517077526426
     }
+  },
+  "bitwise": {
+    "reference_sha256": "e1d10e4a57c687b3594434c57e3e6577c8985a76df35b9cd8dbedf805a776d29",
+    "output_sha256": "146ce54d6132e66b4a87702f88b834baa2ddf0b12845bbf76046193b0342ef10",
+    "bytes": 32795504640,
+    "duration_pairs": 1905
   }
 }
