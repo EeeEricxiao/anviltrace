@@ -100,6 +100,62 @@ with np.load("maps.npz", allow_pickle=False) as a:
     print(a["minutes"][-1], f[-1])
 ```
 
+## Apply a research peak fit
+
+A peak fit reweights complete paths by the largest category reached during all 12 future scans. It changes the distribution even for early leads. The [algorithm](peak.md) gives the equations. See the [follow-up study](../study/peak/README.md) for sampling restrictions and results. The default forecast keeps its original law.
+
+```sh
+anviltrace --peak-fit context --cell 48 48 --level 133 --length 3 --json
+anviltrace --peak-fit global --output global.npz
+```
+
+`context` uses eight features available at issue time. `global` applies the same seven weights everywhere. Both fits were trained on 2018 development data for `main-4357`. They cannot be applied to an ablation, a different seed or a mixture. The installed wheel includes both sets of coefficients.
+
+```python
+import torch
+
+from anviltrace import adjust
+from anviltrace.predict import Predictor, example
+
+history = example()
+base = Predictor()(history)
+fit = adjust.apply(base, history, method="context")
+cell = fit.cell(48, 48, level=133, length=3)
+print(base.cell(48, 48)["by"][-1], cell["by"][-1])  # about 0.4421, 0.4501
+paths = fit.sample_cell(48, 48, 128, generator=torch.Generator().manual_seed(7))
+print(paths.shape)  # [128, 12]
+```
+
+`apply` checks the identity of the network and the pooled history. A cell query reuses the existing prediction and computes the weighted process only for that location. Sampled categories count the thresholds reached, so values 0 and 6 denote VIL below 16 and at least 219 respectively. The posterior generally has a different transition law from the original uniform-rank process. The adjusted cell report omits `retention`. It includes `peak_pmf`, `path_weight`, `peak_fit` and the digest of [the fitting record](../study/peak/records/fit.json).
+
+Use `fit.arrays()` for full maps or `fit.arrays(device="cuda", backend="cuda")` for the optional CUDA calculation. CLI exports use the chosen device and kernel. The adjusted NPZ has the following fields, all loadable with `allow_pickle=False`.
+
+| Field | Shape | Meaning |
+| --- | --- | --- |
+| `point`, `cdf` | 12 × 6 × 96 × 96 | Adjusted probabilities at and by each lead |
+| `peak_pmf`, `path_weight` | 7 × 96 × 96 | Adjusted maximum distribution and positive relative weights |
+| `base_point` | 12 × 6 × 96 × 96 | Original per-scan probabilities |
+| `base_keep` | 11 × 96 × 96 | Original rank retention |
+| `minutes`, `level` | 12, 6 | Lead and threshold axes |
+| `model_sha256`, `input_sha256`, `fit_sha256`, `peak_fit` | scalar strings | Network, pooled history, fitting record and adjustment identity |
+
+Replay a run query from those arrays without the original scans or a second network call.
+
+```python
+import numpy as np
+import torch
+from anviltrace import peak
+
+with np.load("global.npz", allow_pickle=False) as a:
+    inputs = [
+        torch.from_numpy(a[key][None, ..., 48, 48])
+        for key in ("base_point", "base_keep", "path_weight")
+    ]
+    print(peak.streak_cdf(*inputs, 3)[0, -1, 2].item())
+```
+
+Use the **base** probabilities and all six thresholds for this calculation. Supplying the already weighted point probabilities would apply the change twice and lose information about the original law. The high-level API removes roundoff at ordering and probability boundaries and rejects corrections exceeding `5e-12`. The underlying float64 kernels expose their direct outputs for numerical comparisons.
+
 ## Load a matched control or mixture
 
 Extract the [model archive](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.1.0/anviltrace-0.1.0-models.zip). The [catalog](../src/anviltrace/assets/study.json) pins all nine weight digests. A study identifier also determines how to apply those tensors. A direct fit bypasses the transported histograms, and a point-only fit needs the fixed 0.68 retention rule.

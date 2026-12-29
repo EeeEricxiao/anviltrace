@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from . import __version__
+from . import __version__, adjust
 from .catalog import PRIMARY, PROFILES
 from .ensemble import MixturePrediction, load_study
 from .formats import CUTS, STEPS
@@ -53,6 +53,11 @@ def main(args=None):
         help="choose a verified study fit or average all three main distributions",
     )
     parser.add_argument("--models", type=Path, help="folder containing extracted study weights")
+    parser.add_argument(
+        "--peak-fit",
+        choices=("context", "global"),
+        help="apply a research-only 2018 peak adjustment to main-4357 (default keeps the base law)",
+    )
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     parser.add_argument(
         "--kernel",
@@ -71,6 +76,8 @@ def main(args=None):
     )
     a = parser.parse_args(args)
     try:
+        if a.peak_fit and (a.model != PRIMARY or a.export_example):
+            parser.error("--peak-fit requires a main-4357 forecast")
         if a.models is None and a.model != PRIMARY:
             parser.error("select a local --models folder for additional fits")
         if a.export_example:
@@ -93,7 +100,8 @@ def main(args=None):
             else load_study(a.models, a.model, device=a.device, kernel=a.kernel)
         )
         forecast = engine(x)
-        result = forecast.cell(*a.cell, level=a.level, length=a.length)
+        selected = adjust.apply(forecast, x, method=a.peak_fit) if a.peak_fit else forecast
+        result = selected.cell(*a.cell, level=a.level, length=a.length)
         result.update({"model": forecast.name, "input_sha256": forecast.input_sha256})
         if isinstance(forecast, MixturePrediction):
             result["member_sha256"] = list(forecast.member_sha256)
@@ -102,13 +110,20 @@ def main(args=None):
         if a.history is None:
             result.update({"event": manifest()["event"], "issue_utc": manifest()["issue_utc"]})
         if a.output:
+            arrays = (
+                selected.arrays(device=a.device, backend=a.kernel)
+                if a.peak_fit
+                else forecast.arrays()
+            )
             with a.output.open("xb") as out:
-                np.savez_compressed(out, **forecast.arrays())
+                np.savez_compressed(out, **arrays)
         if a.json:
             print(json.dumps(result, indent=2, allow_nan=False))
         else:
             print("Historical research only. Not an alert.")
             print("Model", forecast.name)
+            if a.peak_fit:
+                print("Experimental peak fit", a.peak_fit)
             if a.history is None:
                 print(f"SEVIR {result['event']}   {result['issue_utc']} UTC")
             summarize(result)
