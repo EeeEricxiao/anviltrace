@@ -114,6 +114,7 @@
       </div>
       <div class="map-note">
         <button id="inspect"><svg class="icon"><use href="#i-layers"/></svg><span data-zh="放大并追踪来源">Enlarge &amp; trace</span></button>
+        <button id="counts"><svg class="icon"><use href="#i-clock"/></svg><span data-zh="次数与连续越线">Hits &amp; runs</span></button>
         <span id="hint" data-zh="点图选格，也可按方向键移动">Pick a cell or use the arrow keys</span>
         <span>96 × 96 · 4 km</span>
       </div>
@@ -220,6 +221,47 @@
       <p data-zh="贡献列是每个分量的概率乘以权重，相加得到瞬时概率。图像外的取样权重转给本地生成分量。">Each contribution is a probability times its weight. Their sum gives the single-scan probability. Samples outside the image use the local prediction.</p>
     </div>
   </div>
+</dialog>
+
+<dialog id="duration" aria-labelledby="duration-title">
+  <div class="dialog-head">
+    <h2 id="duration-title" data-zh="越线次数与连续越线">Hits and runs</h2>
+    <button id="cancel-duration" class="icon-button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="duration-controls">
+    <label><span data-zh="VIL 阈值">VIL threshold</span><select id="duration-level"></select></label>
+    <label><span data-zh="至少几帧">Min. hits</span><select id="duration-length"></select></label>
+    <label><span data-zh="时间关系">Rank law</span><select id="duration-method"></select></label>
+    <span id="duration-event"></span>
+  </div>
+  <div class="duration-layout">
+    <section class="detail-map">
+      <div class="duration-pair">
+        <div>
+          <div class="duration-map-head"><span id="any-title"></span><strong id="any-value"></strong></div>
+          <canvas id="any-map" class="radar" width="768" height="768" tabindex="0" role="img" aria-labelledby="any-title"></canvas>
+        </div>
+        <div>
+          <div class="duration-map-head"><span id="streak-title"></span><strong id="streak-value"></strong></div>
+          <canvas id="streak-map" class="radar" width="768" height="768" tabindex="0" role="img" aria-labelledby="streak-title"></canvas>
+        </div>
+      </div>
+      <div class="legend"><span class="legend-unit">P</span><div class="legend-main"><div class="ramp" id="duration-ramp"></div><div class="ticks" id="duration-ticks"></div></div></div>
+      <label for="duration-lead" class="duration-slider"><span data-zh="未来时段">Window</span><input type="range" id="duration-lead" min="1" max="12" step="1"><output id="duration-time"></output></label>
+    </section>
+    <section class="duration-side">
+      <div class="measure-head"><span id="duration-cell"></span><b id="duration-mean"></b></div>
+      <h3 data-zh="越线总次数分布">Number of hits</h3>
+      <div id="duration-hist"></div>
+      <div id="duration-tip" role="status"></div>
+      <h3 data-zh="实测序列 · 每格 5 分钟">Observed scans · 5 min apart</h3>
+      <div id="duration-observed"></div>
+      <div id="duration-facts"></div>
+      <p id="duration-relation"></p>
+      <button id="duration-csv" class="muted-link"><svg class="icon"><use href="#i-down"/></svg><span data-zh="导出格点概率 · CSV">Cell probabilities · CSV</span></button>
+    </section>
+  </div>
+  <p class="duration-caption" data-zh="每张图表示从起报后的第一帧到所选时刻的概率。左图允许中间有间隔，右图要求连续。格点每 5 分钟观测一次，无法确定两次观测之间的状态。概率差用舍入前的数值计算。">Both maps start at the first future scan. The left counts hits with or without gaps. The right requires an uninterrupted run of sampled hits. Observations five minutes apart cannot establish what happened in between. Differences use unrounded probabilities.</p>
 </dialog>
 
 <script type="application/json" id="config">{{CONFIG}}</script>

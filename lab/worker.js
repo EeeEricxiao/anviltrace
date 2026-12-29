@@ -18,6 +18,12 @@ self.onmessage = async function (event) {
         { action, id, job, result, ms },
         Object.values(result).map((v) => v.buffer),
       );
+    } else if (action === "duration" && id === generation) {
+      const { level, length } = event.data;
+      const maps = engine.duration(level, length, rate);
+      self.postMessage({ action, id, job, level, length, rate, maps }, [
+        maps.buffer,
+      ]);
     } else if (action === "rate" && id === generation) {
       const cdf = engine.arrivals(rate);
       self.postMessage({ action, id, job, cdf }, [cdf.buffer]);

@@ -346,3 +346,91 @@ API("predict") int predict(void) {
     ready = 1;
     return arrivals(-1);
 }
+
+/* Exact probabilities of L hits with and without gaps by every lead.
+ * Integrate the rank distribution in four SIMD vectors. The last vector
+ * has three padding lanes of width zero. Completed paths are absorbed. */
+static float ALIGN spells[2 * T * N];
+
+API("spells") uint32_t spells_address(void) { return (uint32_t)spells; }
+
+static inline float across(v128_t x) {
+    return (wasm_f32x4_extract_lane(x, 0) + wasm_f32x4_extract_lane(x, 1)) +
+           (wasm_f32x4_extract_lane(x, 2) + wasm_f32x4_extract_lane(x, 3));
+}
+
+static inline float total_mass(const v128_t *s) {
+    return across(wasm_f32x4_add(wasm_f32x4_add(s[0], s[1]), wasm_f32x4_add(s[2], s[3])));
+}
+
+static void duration_cell(int i, int k, int length, float constant) {
+    float cuts[17];
+    cuts[0] = 0;
+    for (int t = 0; t < T; ++t) {
+        float p = point[(t * K + k) * N + i];
+        int j = t + 1;
+        while (j > 1 && cuts[j - 1] > p) {
+            cuts[j] = cuts[j - 1];
+            --j;
+        }
+        cuts[j] = p;
+    }
+    for (int j = T + 1; j < 17; ++j) cuts[j] = 1;
+
+    v128_t low[4], width[4], counts[T][4], runs[T][4];
+    const v128_t zero = wasm_f32x4_splat(0);
+    for (int g = 0; g < 4; ++g) {
+        low[g] = wasm_v128_load(cuts + 4 * g);
+        width[g] = wasm_f32x4_sub(wasm_v128_load(cuts + 4 * g + 1), low[g]);
+        counts[0][g] = runs[0][g] = width[g];
+    }
+    float any = 0, streak = 0;
+    for (int t = 0; t < T; ++t) {
+        float r = !t ? 1 : (constant < 0 ? retention[(t - 1) * N + i] : constant);
+        v128_t prob = wasm_f32x4_splat(point[(t * K + k) * N + i]);
+        v128_t hit[4], prev_count[4], prev_run[4], remaining[4];
+        v128_t retain = wasm_f32x4_splat(r);
+        for (int g = 0; g < 4; ++g) {
+            hit[g] = wasm_f32x4_lt(low[g], prob);
+            remaining[g] = prev_count[g] = prev_run[g] = zero;
+        }
+        int active = (t + 1 < length) ? t + 1 : length;
+        for (int j = 0; j < active; ++j) {
+            v128_t fresh_c = wasm_f32x4_splat((1 - r) * total_mass(counts[j]));
+            v128_t fresh_s = wasm_f32x4_splat((1 - r) * total_mass(runs[j]));
+            for (int g = 0; g < 4; ++g) {
+                v128_t c = wasm_f32x4_add(wasm_f32x4_mul(retain, counts[j][g]),
+                                          wasm_f32x4_mul(width[g], fresh_c));
+                v128_t s = wasm_f32x4_add(wasm_f32x4_mul(retain, runs[j][g]),
+                                          wasm_f32x4_mul(width[g], fresh_s));
+                remaining[g] = wasm_f32x4_add(remaining[g], s);
+                counts[j][g] = wasm_v128_bitselect(prev_count[g], c, hit[g]);
+                runs[j][g] = wasm_v128_and(prev_run[g], hit[g]);
+                prev_count[g] = c;
+                prev_run[g] = s;
+            }
+        }
+        for (int g = 0; g < 4; ++g) {
+            runs[0][g] = wasm_v128_andnot(remaining[g], hit[g]);
+            prev_count[g] = wasm_v128_and(prev_count[g], hit[g]);
+            prev_run[g] = wasm_v128_and(prev_run[g], hit[g]);
+            if (active < length) {
+                counts[active][g] = prev_count[g];
+                runs[active][g] = prev_run[g];
+            }
+        }
+        if (active == length) {
+            any += total_mass(prev_count);
+            streak += total_mass(prev_run);
+        }
+        spells[t * N + i] = unit(any);
+        spells[(T + t) * N + i] = unit(streak);
+    }
+}
+
+API("duration") int duration(int k, int length, float rate) {
+    if (!ready || k < 0 || k >= K || length < 1 || length > T ||
+        !(rate == -1 || (rate >= 0 && rate <= 1))) return 0;
+    for (int i = 0; i < N; ++i) duration_cell(i, k, length, rate);
+    return 1;
+}

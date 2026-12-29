@@ -63,7 +63,28 @@ const AnvilEngine = (() => {
         throw new Error("Arrival recomputation failed");
       return read("cdf");
     }
-    return Object.freeze({ predict, arrivals, memoryBytes: memory.length });
+    function duration(level, length, rate = -1) {
+      if (
+        !valid ||
+        !Number.isInteger(level) ||
+        level < 0 ||
+        level >= 6 ||
+        !Number.isInteger(length) ||
+        length < 1 ||
+        length > 12 ||
+        !Number.isFinite(rate) ||
+        !(rate === -1 || (rate >= 0 && rate <= 1)) ||
+        z.duration(level, length, rate) !== 1
+      )
+        throw new Error("Invalid duration query");
+      return new Float32Array(z.memory.buffer, z.spells(), 24 * pixels).slice();
+    }
+    return Object.freeze({
+      predict,
+      arrivals,
+      duration,
+      memoryBytes: memory.length,
+    });
   }
   return Object.freeze({ create, history, dimensions });
 })();

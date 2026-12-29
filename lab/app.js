@@ -32,6 +32,8 @@
     shared: ["Shared rank", "共用分位"],
   };
   const methods = Object.keys(labels);
+  let spellJob = null,
+    spellCache = null;
   let selection = initial,
     clip = null,
     observed = null,
@@ -88,7 +90,12 @@
       el.dataset.en ??= el.textContent;
       el.textContent = tr(el.dataset.en, el.dataset.zh);
     }
-    for (const id of ["cancel-open", "cancel-location", "cancel-revisit"])
+    for (const id of [
+      "cancel-open",
+      "cancel-location",
+      "cancel-revisit",
+      "cancel-duration",
+    ])
       $(id).setAttribute("aria-label", tr("Close", "关闭"));
     $("play").setAttribute(
       "aria-label",
@@ -188,6 +195,7 @@
   function showError(message) {
     if (message === "engine") {
       engineFailed = true;
+      if ($("duration").open) $("duration").close();
       ready = false;
       disableExports(true);
       document.body.dataset.ready = "false";
@@ -214,6 +222,7 @@
   }
   function clear() {
     generation++;
+    spellCache = null;
     answer = null;
     doneRate = null;
     document.body.dataset.ready = "false";
@@ -238,7 +247,7 @@
   }
   function disableExports(v) {
     for (const item of all(
-      "#save button, #play, #replay, #inspect, #fixed, #fitted",
+      "#save button, #play, #replay, #inspect, #counts, #fixed, #fitted",
     ))
       item.disabled = v;
   }
@@ -350,6 +359,19 @@
   }
   function receive(event) {
     const msg = event.data;
+    if (spellJob && msg.job === spellJob.job) {
+      const { key } = spellJob;
+      spellJob = null;
+      if (msg.id === generation) {
+        if (msg.action !== "duration") {
+          showError("engine");
+          return;
+        }
+        spellCache = { key, maps: msg.maps };
+      }
+      showDuration();
+      return;
+    }
     if (msg.action === "ready") {
       ready = true;
       compute();
@@ -573,6 +595,7 @@
     document.body.dataset.origin = String(state.origin);
     document.body.dataset.lead = String(state.lead);
     showDetail();
+    showDuration();
   }
   function selectRate(name) {
     if (!answer) return;
@@ -844,6 +867,104 @@
     }
   }
   let detailMode = "path";
+  function showDuration() {
+    const popup = $("duration");
+    if (!popup.open || !answer) return;
+    const r = rate(state.method);
+    const key = [generation, state.k, state.length, r].join("/");
+    if (doneRate !== r || spellCache?.key !== key) {
+      SpellView.pending();
+      if (doneRate === r && !spellJob && !work) {
+        spellJob = { key, job: ++task };
+        worker.postMessage({
+          action: "duration",
+          id: generation,
+          job: spellJob.job,
+          level: state.k,
+          length: state.length,
+          rate: r,
+        });
+      }
+      return;
+    }
+    const source =
+      selection < 0
+        ? tr("Local history", "本地历史帧")
+        : config.cases[selection].id + " · " + timeAt(state.origin) + " UTC";
+    SpellView.draw({
+      state,
+      s: series(),
+      rate: r,
+      maps: spellCache.maps,
+      pct,
+      tr,
+      mins,
+      source,
+    });
+  }
+  $("counts").onclick = () => {
+    if (!answer || work) return;
+    stop();
+    put(
+      $("duration-level"),
+      levels.map((v, i) => [i, "≥ " + v]),
+      state.k,
+    );
+    put(
+      $("duration-length"),
+      Array.from({ length: 12 }, (_, i) => [i + 1, i + 1]),
+      state.length,
+    );
+    put(
+      $("duration-method"),
+      methods.map((m) => [
+        m,
+        tr(...labels[m]) +
+          (m === "fixed" ? " " + Math.round(state.fixed * 100) + "%" : ""),
+      ]),
+      state.method,
+    );
+    $("duration").showModal();
+    showDuration();
+  };
+  $("cancel-duration").onclick = () => $("duration").close();
+  $("duration-level").onchange = () => {
+    state.k = Number($("duration-level").value);
+    sync();
+  };
+  $("duration-length").onchange = () => {
+    state.length = Number($("duration-length").value);
+    sync();
+  };
+  $("duration-method").onchange = () => {
+    SpellView.pending();
+    selectRate($("duration-method").value);
+  };
+  $("duration-lead").oninput = () => setLead(Number($("duration-lead").value));
+  $("duration-csv").onclick = () => {
+    if ($("duration").dataset.ready !== "true") return;
+    const threshold = levels[state.k];
+    const data = SpellView.csv({
+      state,
+      s: series(),
+      rate: rate(state.method),
+      threshold,
+      model: config.model,
+    });
+    save(
+      [
+        prefix(),
+        "hits",
+        state.x,
+        state.y,
+        threshold,
+        state.length,
+        state.method,
+      ].join("-") + ".csv",
+      data,
+      "text/csv;charset=utf-8",
+    );
+  };
   function showDetail() {
     if (!$("detail").open || !answer) return;
     const { x, y, k, lead } = state,
@@ -992,7 +1113,13 @@
       }
     };
   }
-  for (const canvas of [$("obs"), $("forecast"), $("detail-canvas")]) {
+  for (const canvas of [
+    $("obs"),
+    $("forecast"),
+    $("detail-canvas"),
+    $("any-map"),
+    $("streak-map"),
+  ]) {
     const choose = (ev) => {
       const r = canvas.getBoundingClientRect();
       cell(

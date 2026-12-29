@@ -61,6 +61,7 @@ def build(module, examples, output):
             "render.js",
             "trace.js",
             "links.js",
+            "spells.js",
             "study.js",
             "app.js",
         ]

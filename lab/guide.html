@@ -35,8 +35,8 @@
 </section>
 <section class="panel">
   <h2 data-zh="次数和连续性有什么区别？">Counts or consecutive hits?</h2>
-  <p data-zh="预计越线次数是 12 次扫描中达到阈值的平均次数，可以有间隔。连续越线要求连续若干帧都达到阈值。这两项都针对未来完整一小时。五分钟之间发生什么无法从扫描次数确定。">Expected hits counts qualifying scans, including hits separated by gaps. A run needs consecutive qualifying scans. Both summaries span the entire next hour. These samples cannot establish continuous duration between scans.</p>
-  <p data-zh="模型给出单个格点内的联合分布。相邻格点的结果不能直接相乘，也不能用于推算沿途风险。次数和连续性来自模型假设，主评测考查的是瞬时和首次越线概率。">The model describes the joint distribution within one cell. Do not multiply probabilities across cells to estimate regional risk. Counts and runs follow from the model assumptions. The main study evaluates point and first-hit probabilities.</p>
+  <p data-zh="回放页用未来一小时的 12 次扫描计算预计越线次数，允许中间有间隔。连续越线要求相邻若干帧都达到阈值。在“次数与连续越线”中可缩短时段，并对比两张概率图。无法仅凭扫描判断两次观测之间的状态。">The main readout counts qualifying scans over the full next hour, including hits separated by gaps. A run requires consecutive qualifying scans. Open Hits and runs to shorten the window and compare both maps. Sampled instants cannot establish what happens between scans.</p>
+  <p data-zh="模型给出单个格点内的联合分布。相邻格点的结果不能直接相乘，也不能用于推算沿途风险。主评测考查瞬时和首次越线概率，另用补充评测检验一小时内的越线次数和连续性。">The model describes the joint distribution within one cell. Do not multiply probabilities across cells to estimate regional risk. The main study evaluates point and first-hit probabilities. A supplementary analysis tests one-hour counts and runs separately.</p>
 </section>
 <section class="panel">
   <h2 data-zh="在本机复核">Check a forecast locally</h2>

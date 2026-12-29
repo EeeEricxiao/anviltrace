@@ -166,6 +166,58 @@ def go_to(page, x, y):
     expect(page.locator("#coords")).to_have_text(f"{x}, {y}")
 
 
+def spells(page, folder):
+    def wait():
+        page.wait_for_selector('#duration[open][data-ready="true"]')
+
+    page.locator("#counts").click()
+    wait()
+    expect(page.locator("#streak-value")).to_have_text("17.8%")
+    expect(page.locator("#duration-hist button")).to_have_count(13)
+    expect(page.locator("#duration-observed span.hit").first).to_be_visible()
+    shot(page, folder, "duration")
+    with page.expect_download() as req:
+        page.locator("#duration-csv").click()
+    rows = list(csv.DictReader(io.StringIO(req.value.path().read_text(encoding="ascii"))))
+    req.value.delete()
+    assert len(rows) == 12
+    for j, row in enumerate(rows):
+        assert row["method"] == "learned" and row["model_sha256"] == MODEL
+        assert float(row["p_run_ge"]) <= float(row["p_count_ge"]) + 1e-9
+        assert int(row["observed_longest_run"]) <= int(row["observed_count"]) <= j + 1
+    page.locator("#duration-length").select_option("1")
+    wait()
+    expect(page.locator("#streak-value")).to_have_text("44.2%")
+    expect(page.locator("#any-value")).to_have_text("44.2%")
+    slider(page, "duration-lead", 1)
+    page.locator("#duration-length").select_option("6")
+    wait()
+    expect(page.locator("#streak-value")).to_have_text("0.0%")
+    expect(page.locator("#duration-relation")).to_contain_text("fewer")
+    page.locator("#streak-map").press("ArrowRight")
+    expect(page.locator("#duration-cell")).to_have_text("Cell 49, 48")
+    slider(page, "duration-lead", 12)
+    page.evaluate("""() => {
+        const select=(id,v)=>{
+           const el=document.getElementById("duration-"+id);
+           el.value=v;el.dispatchEvent(new Event("change",{bubbles:true}));
+        };
+        for (const length of [1,12,2,5,3]) select("length",length);
+        for (const level of [5,0,3,2]) select("level",level);
+        for (const method of ["shared","learned","fixed","independent"])select("method",method);
+    }""")
+    wait()
+    ready(page, method="independent")
+    expect(page.locator("#duration-length")).to_have_value("3")
+    expect(page.locator("#duration-method")).to_have_value("independent")
+    expect(page.locator("#duration-level")).to_have_value("2")
+    page.locator("#duration-method").select_option("learned")
+    wait()
+    page.locator("#any-map").press("ArrowLeft")
+    expect(page.locator("#streak-value")).to_have_text("17.8%")
+    page.locator("#cancel-duration").click()
+
+
 def interactive(page, folder):
     ready(page, event=FIRST, method="learned", origin=12)
     assert series(page) == [
@@ -182,6 +234,8 @@ def interactive(page, folder):
     shot(page, folder, "wide")
     snapshot = series(page)
     initial = check_exports(page)
+    spells(page, folder)
+    assert series(page) == snapshot
     page.locator("#variant-independent").click()
     ready(page, method="independent")
     expect(page.locator("#by-value")).to_have_text("74.9%")
@@ -299,6 +353,11 @@ def local_data(page, initial):
     expect(page.locator("[data-mode=by]")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#actual-value")).to_have_text("Unknown")
     expect(page.locator("#share")).to_have_js_property("hidden", True)
+    page.locator("#counts").click()
+    page.wait_for_selector('#duration[open][data-ready="true"]')
+    expect(page.locator("#duration-facts")).to_contain_text("No future observations")
+    expect(page.locator("#duration-observed span.hit")).to_have_count(0)
+    page.locator("#cancel-duration").click()
     np.testing.assert_array_equal(maps(page), initial)
     rows = list(csv.DictReader(io.StringIO(download(page, "csv").decode("ascii"))))
     assert all(r["observed_hit"] == "" for r in rows)
@@ -327,6 +386,12 @@ def sizes(page, folder):
             page.locator("#inspect").click()
             layout(page)
             page.locator("#cancel-detail").click()
+            page.locator("#counts").click()
+            page.wait_for_selector('#duration[open][data-ready="true"]')
+            layout(page)
+            if width == 390 and lang == "zh-CN":
+                shot(page, folder, "duration-phone")
+            page.locator("#cancel-duration").click()
             if width == 390 and lang == "zh-CN":
                 shot(page, folder, "phone")
     page.set_viewport_size({"width": 1440, "height": 960})

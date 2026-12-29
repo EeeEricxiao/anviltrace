@@ -34,10 +34,12 @@ const RankLaw = (() => {
     let counts = initial(n + 1),
       streaks = initial(length);
     let completed = 0,
-      firstSum = 0;
+      firstSum = 0,
+      countSum = 0;
     const cdf = [],
       first = [],
-      run = [];
+      run = [],
+      countBy = [];
     for (let t = 0; t < n; t++) {
       if (t) {
         counts = refresh(counts, keep[t - 1]);
@@ -48,7 +50,10 @@ const RankLaw = (() => {
       let mass = 0;
       for (let b = 0; b < widths.length; b++) {
         const hit = cuts[b] < point[t];
-        if (hit) mass += counts[b][0];
+        if (hit) {
+          mass += counts[b][0];
+          if (t + 1 >= length) countSum += counts[b][length - 1];
+        }
         for (let j = 0; j <= t; j++) next[b][j + Number(hit)] = counts[b][j];
         if (hit) {
           completed += streaks[b][length - 1];
@@ -63,13 +68,22 @@ const RankLaw = (() => {
       first.push(mass);
       cdf.push(clamp(firstSum));
       run.push(clamp(completed));
+      countBy.push(clamp(countSum));
     }
     const pmf = Array(n + 1).fill(0);
     for (const row of counts)
       row.forEach((v, k) => {
         pmf[k] += v;
       });
-    return { cdf, first, run, pmf, expected: sum(point), none: pmf[0] };
+    return {
+      cdf,
+      first,
+      run,
+      countBy,
+      pmf,
+      expected: sum(point),
+      none: pmf[0],
+    };
   }
   function curve(point, learned, rate, length) {
     const r = rate < 0 ? learned : Array(learned.length).fill(rate);
