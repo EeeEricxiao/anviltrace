@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Explore real historical radar, local neural network predictions, and first exceedance times at six VIL thresholds.">
+<meta http-equiv="Content-Security-Policy" content="{{CSP}}">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="{{ICON}}">
+<title>AnvilTrace · Radar Lab</title>
+<style>{{STYLE}}</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v5q0 2 2 2h12q2 0 2-2v-5"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></symbol>
+<symbol id="i-ext" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="i-probe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4v16l14-8Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5Zm0 5 10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+</defs>
+</svg>
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="#lab" aria-label="AnvilTrace">{{LOGO}}<span>AnvilTrace</span></a>
+    <nav aria-label="AnvilTrace">
+      <a data-tab="lab" href="#lab" data-zh="雷达回放" aria-current="page">Radar lab</a>
+      <a data-tab="study" href="#study" data-zh="实测结果">Study</a>
+      <a data-tab="method" href="#method" data-zh="模型原理">Method</a>
+    </nav>
+    <div class="top-tools">
+      <button id="language" type="button" lang="zh-CN">中文</button>
+      <span class="separator"></span>
+      <a href="https://github.com/EeeEricxiao/anviltrace" target="_blank" rel="noopener">GitHub<svg class="icon"><use href="#i-ext"/></svg></a>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+<noscript>Enable JavaScript to run this model. 请启用 JavaScript 运行模型。</noscript>
+<section data-page="lab" id="lab">
+  <h1 class="sr" data-zh="AnvilTrace 历史雷达回放">AnvilTrace historical radar lab</h1>
+  <div class="toolbar">
+    <div class="fields">
+      <label class="field" id="archive-wrap"><span data-zh="历史事件">SEVIR event</span><select id="archive"><option>S770190</option></select><svg class="icon"><use href="#i-chevron"/></svg></label>
+      <label class="field"><span data-zh="起报时间 · UTC">Issue time · UTC</span><select id="origin"><option>2018-07-29 20:40</option></select><svg class="icon"><use href="#i-chevron"/></svg></label>
+      <label class="field"><span data-zh="VIL 编码阈值">VIL threshold</span><select id="level"></select><svg class="icon"><use href="#i-chevron"/></svg></label>
+    </div>
+    <div class="file-tools">
+      <button type="button" id="openFile" class="border-button"><svg class="icon"><use href="#i-up"/></svg><span data-zh="导入历史帧">Open history</span></button>
+      <details id="save">
+        <summary class="border-button"><svg class="icon"><use href="#i-down"/></svg><span data-zh="导出">Export</span><svg class="icon small"><use href="#i-chevron"/></svg></summary>
+        <div class="menu">
+          <button id="csv" data-zh="格点曲线 · CSV">Cell curves · CSV</button>
+          <button id="grid" data-zh="概率图 · NPY">Probability maps · NPY</button>
+          <button id="historyFile" data-zh="模型输入 · AVH">Model input · AVH</button>
+          <button id="image" data-zh="对照图 · PNG">Map pair · PNG</button>
+        </div>
+      </details>
+    </div>
+  </div>
+  <div id="error" class="alert" role="alert" hidden><span id="reason"></span><button id="retry" data-zh="重试">Retry</button></div>
+  <div class="workspace">
+    <section class="maps" aria-labelledby="map-heading">
+      <h2 id="map-heading" class="sr" data-zh="实测回波和模型预测">Recorded scans and predictions</h2>
+      <div class="pair">
+        <div class="pane">
+          <div class="pane-head">
+            <strong data-zh="历史回波">Observed VIL</strong>
+            <div class="past-control">
+              <button id="replay" class="history-play"><svg class="icon"><use href="#i-play"/></svg><span id="play-label" data-zh="回放">Replay</span></button>
+              <span class="stamp" id="past-stamp"></span>
+            </div>
+          </div>
+          <div class="scope">
+            <canvas id="obs" class="radar" width="768" height="768" tabindex="0" role="img" aria-label="Observed radar"></canvas>
+          </div>
+          <div class="legend">
+            <span class="legend-unit">VIL</span><div class="legend-main"><div class="ramp" id="scan-ramp"></div><div class="ticks" id="scan-ticks"></div></div>
+          </div>
+        </div>
+        <div class="pane">
+          <div class="pane-head">
+            <strong id="map-name"></strong>
+            <div class="switch dark" id="mode">
+              <button data-mode="by" aria-pressed="true" data-zh="累计">By</button>
+              <button data-mode="at" aria-pressed="false" data-zh="瞬时">At</button>
+              <button data-mode="truth" aria-pressed="false" data-zh="实测">Actual</button>
+            </div>
+          </div>
+          <div class="scope">
+            <canvas id="forecast" class="radar" width="768" height="768" tabindex="0" role="img" aria-label="Forecast"></canvas>
+          </div>
+          <div class="legend">
+            <span class="legend-unit" id="forecast-unit">P</span><div class="legend-main"><div class="ramp" id="forecast-ramp"></div><div class="ticks" id="forecast-ticks"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="lead">
+        <button class="player" id="play" type="button"><svg class="icon"><use href="#i-play"/></svg></button>
+        <label for="horizon"><span data-zh="预报时效">Lead</span><output id="minutes">+60 min</output></label>
+        <div class="track">
+          <input type="range" id="horizon" min="1" max="12" step="1" value="12">
+          <div class="ticks" id="leads"></div>
+        </div>
+      </div>
+      <div class="map-note">
+        <button id="inspect"><svg class="icon"><use href="#i-layers"/></svg><span data-zh="放大并追踪来源">Enlarge &amp; trace</span></button>
+        <span id="hint" data-zh="点图选格，也可按方向键移动">Pick a cell or use the arrow keys</span>
+        <span>96 × 96 · 4 km</span>
+      </div>
+      <div class="loading" id="loader" role="status"><div class="loading-symbol">{{LOGO}}</div><p id="progress" data-zh="正在载入本地模型">Loading the local model</p><progress id="bytes" max="1"></progress></div>
+    </section>
+    <aside class="probe" aria-labelledby="probe-title">
+      <div class="probe-heading">
+        <svg class="icon"><use href="#i-probe"/></svg>
+        <h2 id="probe-title" data-zh="所选格点">Selected cell</h2>
+        <button class="coords" id="coords">48, 48</button>
+        <button class="muted-link" id="center" data-zh="回到中心">Recenter</button>
+      </div>
+      <div id="summary">
+        <div class="values">
+          <div><span class="key teal" id="by-label"></span><strong id="by-value">—</strong></div>
+          <div><span class="key purple" id="at-label"></span><strong id="at-value">—</strong></div>
+        </div>
+        <div id="chart-wrap" class="chart">
+          <svg id="chart" viewBox="0 0 324 174" role="img" aria-label="Probability through time"></svg>
+        </div>
+        <div class="readout" id="actual-text"><span id="actual-label"></span><b id="actual-value"></b></div>
+        <div class="distribution">
+          <div class="subhead"><h3 data-zh="首次越线时间">First hit</h3><span id="none"></span></div>
+          <svg id="bars" viewBox="0 0 324 86" role="img" aria-label="First hit probabilities"></svg>
+          <div class="bar-caption" id="first-detail"></div>
+        </div>
+        <div class="stats">
+           <div><label for="run" data-zh="连续越线">Consecutive hits</label><select id="run"></select><strong id="run-value">—</strong></div>
+           <div><span data-zh="一小时预计越线">Expected hits · 1 h</span><strong id="expected">—</strong></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <section class="assumptions">
+    <div class="assumption-heading">
+      <div><h2 data-zh="同一组瞬时概率，不同的时间关系">How much does persistence matter?</h2>
+        <p data-zh="固定每帧的瞬时概率，改变相邻时刻沿用同一随机分位的概率，比较一小时内至少越线一次的机会。">Keep every single-scan probability fixed. Change how consecutive scans share a random rank and compare the chance of a hit within an hour.</p>
+      </div>
+      <div class="custom">
+        <label for="fixed"><span data-zh="固定保留率">Fixed retention</span><output id="rate-label">70%</output></label>
+        <input id="fixed" type="range" min="0" max="100" value="70" step="1">
+      </div>
+    </div>
+    <div class="alternatives" id="variants"></div>
+    <div id="model-note" class="model-note"></div>
+  </section>
+</section>
+<section data-page="study" id="study" hidden>{{STUDY}}</section>
+<section data-page="method" id="method" hidden>{{GUIDE}}</section>
+</main>
+<footer class="wrap">
+  <div><strong data-zh="历史研究演示">Historical research</strong><span data-zh="仅供研究，不用于天气预警。">No live forecasts or warnings.</span></div>
+  <div class="foot-right"><a href="https://registry.opendata.aws/sevir/" target="_blank" rel="noopener">SEVIR</a><span>Veillette, Samsi &amp; Mattioli (2020)</span><span>MIT · 0.1.0</span></div>
+</footer>
+<dialog id="open">
+  <div class="dialog-head"><h2 data-zh="导入历史帧">Open history</h2><button id="cancel-open" class="icon-button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <p data-zh="选择 13 帧已汇总的雷达数据。文件只在这个页面内处理，不上传。">Choose 13 pooled radar scans. Your file stays on this device.</p>
+  <input type="file" id="user-file" accept=".avh,.npy">
+  <p data-zh="支持 239,616 字节的 AVH，或 C 顺序的 uint8 NPY，形状为 [13, 2, 96, 96]。每个时刻包含最大值和均值，编码 255 表示缺测，不予接受。">Use a 239,616-byte AVH file or C-order uint8 NPY shaped [13, 2, 96, 96]. Each scan contains a peak and a mean. Missing code 255 is rejected.</p>
+  <button id="sample-download" class="muted-link" data-zh="下载示例输入">Download sample input</button>
+  <div role="alert" id="file-error"></div>
+</dialog>
+<dialog id="location">
+  <div class="dialog-head"><h2 data-zh="跳转到格点">Go to cell</h2><button id="cancel-location" class="icon-button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <p data-zh="左上角是 (0, 0)。列号向右增加，行号向下增加。">The top left is (0, 0). Columns increase to the right, rows down.</p>
+  <form id="cell-form"><label><span data-zh="列 X">Column X</span><input id="cx" type="number" required min="0" max="95" step="1"></label>
+  <label><span data-zh="行 Y">Row Y</span><input id="cy" type="number" required min="0" max="95" step="1"></label>
+  <button class="border-button" type="submit" data-zh="查看">View cell</button></form>
+</dialog>
+
+<dialog id="detail">
+  <div class="dialog-head"><h2 id="detail-title" data-zh="追踪预测来源">Trace a forecast</h2><button id="cancel-detail" class="icon-button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="detail-grid">
+    <div>
+      <div class="detail-map">
+        <canvas id="detail-canvas" class="radar" width="768" height="768" tabindex="0" role="img" aria-label="Source sampling locations"></canvas>
+        <div class="legend"><span class="legend-unit" id="detail-unit">VIL</span><div class="legend-main"><div class="ramp" id="detail-ramp"></div><div class="ticks" id="detail-ticks"></div></div></div>
+      </div>
+      <div class="switch" id="detail-modes">
+        <button data-detail="path" data-zh="取样位置">Sampling</button>
+        <button data-detail="at" data-zh="瞬时概率">At</button>
+        <button data-detail="by" data-zh="累计概率">By</button>
+        <button data-detail="actual" data-zh="实测">Actual</button>
+      </div>
+    </div>
+    <div class="detail-numbers">
+      <div class="measure-head"><span id="detail-cell"></span><b id="detail-cut"></b></div>
+      <label for="detail-lead"><span data-zh="预报时效">Lead time</span><output id="detail-time"></output></label>
+      <input type="range" id="detail-lead" min="1" max="12" step="1" value="12">
+      <h3 data-zh="瞬时越线概率的组成">Single-scan probability</h3>
+      <div id="detail-result"></div>
+      <div class="mix-row mix-head"><span data-zh="取样范围">Component</span><span data-zh="混合权重">Weight</span><span data-zh="贡献">Contribution</span></div>
+      <div id="terms"></div>
+      <p id="detail-position"></p>
+      <p data-zh="白色准星是预测的格点。黄色标记表示模型从起报时的雷达图上取样的位置。每条轨迹都针对一个目标格点，不能把它当成实际风向。">The crosshair marks the forecast cell. Gold markers show where it samples the latest scan for successive leads. The model learns these locations from the scans. They cannot be read as measured winds.</p>
+      <p data-zh="贡献列是每个分量的概率乘以权重，相加得到瞬时概率。图像外的取样权重转给本地生成分量。">Each contribution is a probability times its weight. Their sum gives the single-scan probability. Samples outside the image use the local prediction.</p>
+    </div>
+  </div>
+</dialog>
+
+<script type="application/json" id="config">{{CONFIG}}</script>
+{{ASSETS}}
+<script type="text/plain" id="worker-src">{{WORKER}}</script>
+<script>{{SCRIPT}}</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<div class="page-intro">
+<h1 data-zh="按事件评估未来一小时">One hour, one event at a time</h1>
+<p data-zh="每次实验使用 13 帧历史扫描，预测未来 12 帧。对于同一个格点，预测某个时刻越线和在某个时刻之前至少越线一次，是两个分别计分的问题。">Each issue uses 13 observed scans to predict 12 future scans. The study scores exceedance at a specified instant separately from the first hit by that instant.</p>
+</div>
+<div id="evidence"></div>
+<div class="method-grid">
+<section class="panel">
+<h2 data-zh="先划分天气事件">Split before fitting</h2>
+<p data-zh="1,841 条训练事件和 635 条验证事件来自 2017 和 2018 年。2019 年的 1,050 条风暴事件用于主测试，另有 1,466 条更晚的不同抽样记录用于迁移评估。">Training uses 1,841 events from 2017 and 2018. Another 635 events from 2018 serve for validation. The main test has 1,050 events in 2019. A separate transfer panel has 1,466 later records collected under a different sampling policy.</p>
+<p data-zh="每条记录从三个时点发出预测。平均所有格点、六个阈值和 12 个时刻的误差，然后按事件配对。置信区间的计算按时间分组，重复抽样 9,999 次。">Each record supplies three issues. Average over cells, six thresholds and 12 leads, then pair scores by event. Uncertainty intervals use 9,999 resamples of entire time clusters.</p>
+</section>
+<section class="panel">
+<h2 data-zh="对照和适用范围">Controls and scope</h2>
+<p data-zh="主对照先用光流估计移动，再按训练集中类似路径的历史频率校准概率。主模型使用预先指定的单次训练结果。同时比较去掉回波搬移、去掉首次越线损失和改变时间依赖时的表现。">The primary control advects radar echoes using optical flow and estimates probabilities using training frequencies for similar trajectories. The primary model is a prespecified single fit. Comparisons cover removal of transport, training without the first-hit loss and alternative time dependence.</p>
+<p data-zh="风暴记录靠近已上报的天气事件。迁移记录也偏向高强度回波，同时改变了季节和抽样规则。结果无法代表任意地点的日常天气。">Storm records are centered near reported events. The transfer panel also favors strong echoes and changes the season at the same time. Neither panel represents everyday weather at arbitrary locations.</p>
+<p><a href="https://github.com/EeeEricxiao/anviltrace/blob/main/study/PROTOCOL.md" target="_blank" rel="noopener" data-zh="查看完整实验方案">Read the protocol</a></p>
+</section>
+</div>

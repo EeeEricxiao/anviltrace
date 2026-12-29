@@ -1,0 +1,47 @@
+<div class="page-intro">
+<h1 data-zh="从 13 帧回波到一次越线">From 13 scans to a first hit</h1>
+<p data-zh="回放中每个格点有两种读法。瞬时概率回答这一刻是否越线，累计概率回答从下一帧到这一刻是否至少越线一次。当前这一帧不计入未来。">Each cell has two readings. “At” asks whether its echo reaches the selected threshold at a given scan. “By” asks whether it does so at least once from the next scan through that time. The current scan is excluded.</p>
+</div>
+<div class="method-grid">
+<section class="panel wide">
+  <figure class="explainer">
+    <figcaption>
+      <h2 data-zh="同样的 40%，为什么答案不同？">How does 40% turn into 78.4%?</h2>
+      <p data-zh="假设未来三帧的瞬时概率都是 40%。若三次完全共用一个随机分位，要么次次越线，要么一次都没有。一共只有 40% 的机会越线。若三次独立抽取，全部错过的概率是 0.6 的三次方，至少一次越线就是 78.4%。">Consider three scans with a 40% hit probability each. If they share one random rank, either all three hit or none do, so the probability of a hit is 40%. With three independent ranks the chance of missing all three is 0.6 cubed, leaving 78.4% for at least one hit.</p>
+      <p data-zh="在雷达回放下方切换时间关系。保持瞬时概率不变，观察所选格点的累计曲线。">Switch the persistence assumption below the maps. The single-scan curve stays fixed while cumulative probabilities change.</p>
+    </figcaption>
+    <svg viewBox="0 0 420 200" role="img" aria-label="40 percent per scan, 40 or 78.4 percent over three scans">
+      <g fill="none" stroke="#dce5e5">
+        <path d="M46 20V166H379M46 93H379M46 20H379"/>
+      </g>
+      <g text-anchor="end"><text x="40" y="25">100%</text><text x="40" y="97">50%</text><text x="40" y="170">0%</text></g>
+      <g text-anchor="middle"><text x="78" y="187">+5</text><text x="205" y="187">+10</text><text x="332" y="187">+15</text></g>
+      <g stroke="#067b6a" stroke-width="3" fill="#067b6a"><path fill="none" d="M78 107.6 205 72.56 332 51.54"/><circle cx="205" cy="72.56" r="4"/><circle cx="332" cy="51.54" r="4"/></g>
+      <g stroke="#7752b9" stroke-width="3" fill="#7752b9"><path d="M78 107.6H332" stroke-dasharray="6 4"/><circle cx="205" cy="107.6" r="4"/><circle cx="332" cy="107.6" r="4"/></g>
+      <circle cx="78" cy="107.6" r="5" fill="#19394a"/>
+      <text x="54" y="97">40%</text><text x="343" y="55">78.4%</text><text x="343" y="112">40%</text>
+    </svg>
+  </figure>
+</section>
+<section class="panel">
+  <h2 data-zh="每个格点代表什么？">What is a cell?</h2>
+  <p data-zh="每幅 SEVIR 图像有 384 × 384 个原生像素。将 4 × 4 的区域汇总为最大值与四舍五入后的均值，得到 96 × 96 个格点。地图显示最大值。每个格点约覆盖 4 × 4 千米。">The original SEVIR frame contains 384 × 384 pixels. We store the peak and rounded mean of each 4 × 4 tile, giving 96 × 96 cells. The map shows peaks. Each cell covers roughly 4 km by 4 km.</p>
+  <p data-zh="阈值 16、74、133、160、181 和 219 来自垂直积分液态水含量（VIL）的非线性编码。大于或等于阈值就算一次越线。无法据此直接推算地面雨量或灾害概率。">The six thresholds 16, 74, 133, 160, 181 and 219 refer to the nonlinear encoding of vertically integrated liquid (VIL). Equality is a hit. A VIL exceedance does not measure surface rain or storm damage.</p>
+</section>
+<section class="panel">
+  <h2 data-zh="模型如何移动回波？">How do echoes move?</h2>
+  <p data-zh="四种分辨率的卷积网络读取过去一小时的 13 帧观测。每个格点向过去追踪一条二次轨迹，从最新一帧的三个尺度读取强度分布，并与网络在当地生成的新分布混合。超出画面的部分由新分布补充。">A four-resolution convolutional network reads the past hour. At each cell, a quadratic backward trajectory samples the latest frame at three scales. The network mixes those intensity distributions with a new local distribution, which also replaces samples outside the image.</p>
+  <p data-zh="七档强度共同产生六条有序的越线概率。模型根据历史帧预测每次转移是否沿用上一个随机分位的概率。浏览器用动态规划直接求概率，无需随机模拟。">Seven categories give six ordered hit probabilities. The model predicts a probability of keeping the same uniform rank across each transition. Dynamic programming integrates over all refresh choices without Monte Carlo noise.</p>
+</section>
+<section class="panel">
+  <h2 data-zh="次数和连续性有什么区别？">Counts or consecutive hits?</h2>
+  <p data-zh="预计越线次数是 12 次扫描中达到阈值的平均次数，可以有间隔。连续越线要求连续若干帧都达到阈值。这两项都针对未来完整一小时。五分钟之间发生什么无法从扫描次数确定。">Expected hits counts qualifying scans, including hits separated by gaps. A run needs consecutive qualifying scans. Both summaries span the entire next hour. These samples cannot establish continuous duration between scans.</p>
+  <p data-zh="模型给出单个格点内的联合分布。相邻格点的结果不能直接相乘，也不能用于推算沿途风险。次数和连续性来自模型假设，主评测考查的是瞬时和首次越线概率。">The model describes the joint distribution within one cell. Do not multiply probabilities across cells to estimate regional risk. Counts and runs follow from the model assumptions. The main study evaluates point and first-hit probabilities.</p>
+</section>
+<section class="panel">
+  <h2 data-zh="在本机复核">Check a forecast locally</h2>
+  <p data-zh="导出的 AVH 按时间、通道、行、列存放原始字节。使用“导入历史帧”重新加载，或交给 Python 命令行。概率图 NPY 的形状为 [2, 12, 6, 96, 96]，第一组是瞬时概率，第二组是当前时间假设下的累计概率。">An AVH file contains raw pooled bytes in time, channel, row, column order. Load it here or use the Python CLI. The exported NPY holds [2, 12, 6, 96, 96] float32 maps, first single-scan probabilities, then cumulative probabilities under your selected assumption.</p>
+  <p data-zh="四段示例来自验证集。每类按起报时编码达到 160 的格点数排列，取约第 75 百分位。实测未来帧只用于复核，不会传给推理线程。">Each of four validation examples is near the 75th percentile of current coverage at code 160 within its event group. Recorded future scans are kept out of the inference worker.</p>
+  <p><a href="https://github.com/EeeEricxiao/anviltrace/blob/main/docs/rank.md" data-zh="概率推导" target="_blank" rel="noopener">Probability derivation</a> · <a href="https://github.com/EeeEricxiao/anviltrace/blob/main/DATA.md" data-zh="数据来源" target="_blank" rel="noopener">Data credits</a></p>
+</section>
+</div>
