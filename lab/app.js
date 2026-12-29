@@ -64,9 +64,9 @@
   const timeAt = (frame) => {
     if (selection === -1) return "";
     const date = Date.parse(config.cases[selection].first + "Z");
-    return new Date(date + frame * 300000)
-      .toISOString()
-      .slice(0, 16)
+    const value = new Date(date + frame * 300000).toISOString();
+    return value
+      .slice(0, value.slice(17, 19) === "00" ? 16 : 19)
       .replace("T", " ");
   };
   const put = (select, items, index) => {
@@ -178,6 +178,33 @@
     }
     window.scrollTo(0, 0);
   }
+  function replayCase(example, x, y) {
+    const index = config.cases.findIndex(
+      (c) => c.id === example.id && c.origin === example.origin,
+    );
+    if (index < 0) throw new Error("Missing replay clip");
+    Object.assign(state, {
+      x,
+      y,
+      k: 2,
+      origin: example.origin,
+      mode: "by",
+      method: "learned",
+      lead: 12,
+      back: 12,
+      length: 3,
+    });
+    $("level").value = String(state.k);
+    $("run").value = String(state.length);
+    if (!started) {
+      started = true;
+      startWorker();
+    }
+    loadClip(index);
+    location.hash = "lab";
+    tab();
+    $("archive").focus({ preventScroll: true });
+  }
   function updateSource() {
     const records = config.cases.map((c, j) => [j, c.id]);
     if (selection === -1)
@@ -190,6 +217,20 @@
     put($("origin"), origins, state.origin);
     $("origin").disabled = selection === -1;
     $("archive").title = archiveName || "";
+    const group = config.cases[selection]?.panel;
+    $("selection-note").hidden = !["test", "transfer"].includes(group);
+    if (!$("selection-note").hidden) {
+      const population =
+        group === "test"
+          ? tr("Storm test", "风暴测试集")
+          : tr("Transfer", "迁移集");
+      $("selection-note").textContent =
+        population +
+        tr(
+          " · Chosen retrospectively by the event score difference between two models. See Study for the ranking.",
+          " · 根据两个模型的整场误差差值事后选取。评估页可查看排名依据。",
+        );
+    }
     $("share").hidden = !ViewsURL.available(location.protocol, selection);
     for (const b of all("[data-mode=truth]")) b.disabled = !future;
   }
@@ -480,7 +521,7 @@
       return state.back === 12
         ? tr("Now", "当前")
         : "−" + 5 * (12 - state.back) + " min";
-    return timeAt(state.origin + state.back - 12).slice(-5);
+    return timeAt(state.origin + state.back - 12).slice(11);
   }
   function drawHistory() {
     $("past-stamp").textContent = stamp();
@@ -1050,7 +1091,7 @@
   $("archive").onchange = () => {
     const val = Number($("archive").value);
     if (val >= 0) {
-      state.origin = 12;
+      state.origin = config.cases[val].origin ?? 12;
       loadClip(val);
     }
   };
@@ -1224,7 +1265,7 @@
   window.addEventListener(
     "DOMContentLoaded",
     () => {
-      StudyView.setup(asset, save, config.studyBytes);
+      StudyView.setup(asset, save, config.studyBytes, replayCase);
       parsed = true;
       tab();
     },

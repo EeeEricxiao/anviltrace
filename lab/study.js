@@ -20,6 +20,7 @@ const StudyView = (() => {
     failed = false,
     asset,
     save,
+    replay,
     byteLength;
   const tr = (en, zh) => (cn ? zh : en);
   const integer = (n) => n.toLocaleString("en-US");
@@ -688,14 +689,108 @@ const StudyView = (() => {
         ]);
     download(rows, "bins-" + state.level + "-" + state.probe);
   }
+  const probe = { x: 48, y: 48, rank: 0 };
+  function casebook() {
+    const rows = panel().cases;
+    $("casebook").hidden = !rows.length || state.task !== "first";
+    if ($("casebook").hidden) return;
+    const row = rows[probe.rank];
+    $("case-name").textContent = row.id;
+    $("case-rank").textContent =
+      tr("Rank ", "排名 ") + integer(row.rank) + " / " + integer(panel().n);
+    $("case-time").textContent = row.issue.replace("T", " ") + " UTC";
+    for (const b of $("rank-picks").children) {
+      b.setAttribute(
+        "aria-pressed",
+        String(Number(b.dataset.rank) === probe.rank),
+      );
+      b.onclick = () => {
+        Object.assign(probe, { x: 48, y: 48, rank: Number(b.dataset.rank) });
+        casebook();
+      };
+    }
+    const fields = [...row.maps, row.truth].map((s) =>
+      Float32Array.from(atob(s), (v) => v.charCodeAt(0) / 255),
+    );
+    const maps = fields.map((_, i) => $("case-map-" + i));
+    function point(x, y) {
+      probe.x = Math.max(0, Math.min(x, 95));
+      probe.y = Math.max(0, Math.min(y, 95));
+      $("case-probe").textContent = "x " + probe.x + "   y " + probe.y;
+      const cell = probe.y * 96 + probe.x;
+      for (const [i, m] of maps.entries()) {
+        Views.map(m, fields[i], probe.x, probe.y, false);
+        const p = fields[i][cell];
+        $("case-value-" + i).textContent =
+          i === 2
+            ? p
+              ? tr("Yes", "是")
+              : tr("No", "否")
+            : (p * 100).toFixed(1) + "%";
+      }
+    }
+    for (const map of maps) {
+      map.onclick = (e) => {
+        const box = map.getBoundingClientRect();
+        point(
+          Math.floor((96 * (e.clientX - box.left)) / box.width),
+          Math.floor((96 * (e.clientY - box.top)) / box.height),
+        );
+      };
+      map.onkeydown = (e) => {
+        const step = {
+          ArrowUp: [0, -1],
+          ArrowDown: [0, 1],
+          ArrowLeft: [-1, 0],
+          ArrowRight: [1, 0],
+        }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        point(probe.x + step[0], probe.y + step[1]);
+      };
+    }
+    point(probe.x, probe.y);
+    Views.legend($("case-ramp"), $("case-ticks"), false);
+    $("case-open").onclick = () => replay(row, probe.x, probe.y);
+    const scores = $("case-results");
+    scores.replaceChildren();
+    for (const [title, [a, b]] of [
+      [tr("Whole event", "整场事件"), row.event],
+      [tr("Selected issue", "本次预报"), row.issue_scores],
+      [tr("Displayed slice", "图示时效和阈值"), row.slice_scores],
+    ]) {
+      const box = el("div");
+      const d = b - a;
+      const amount = loss(Math.abs(d));
+      const diff = el(
+        "strong",
+        (Number(amount) === 0 ? "" : d > 0 ? "+" : "−") + amount,
+        d < 0 ? "loss" : "",
+      );
+      box.append(
+        el("span", title),
+        diff,
+        el(
+          "small",
+          tr("Full ", "主模型 ") +
+            loss(a) +
+            tr("  /  No transport ", "  /  移除输运 ") +
+            loss(b),
+        ),
+      );
+      scores.append(box);
+    }
+  }
   function render() {
     choices();
     summary();
     contrasts();
+    casebook();
     surface();
     calibration();
   }
   function reset() {
+    Object.assign(probe, { x: 48, y: 48, rank: 0 });
     Object.assign(state, {
       panel: Object.keys(report.panels)[0],
       task: "first",
@@ -710,7 +805,8 @@ const StudyView = (() => {
     activeSeries = 0;
     render();
   }
-  function setup(fetchAsset, downloadFile, bytes) {
+  function setup(fetchAsset, downloadFile, bytes, replayCase) {
+    replay = replayCase;
     asset = fetchAsset;
     save = downloadFile;
     byteLength = bytes;

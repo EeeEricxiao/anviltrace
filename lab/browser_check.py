@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import csv
+import hashlib
 import io
 import json
 import struct
@@ -20,6 +22,10 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "src" / "anviltrace" / "assets"
 CASES = json.loads((ROOT / "study" / "records" / "examples.json").read_bytes())
 ASSET_NAMES = {"engine.wasm", "network.avm", "study.avz", *(c["id"] + ".avz" for c in CASES)}
+for panel in ("test", "transfer"):
+    examples = ROOT / "study" / "records" / panel / "examples.json"
+    if examples.exists():
+        ASSET_NAMES.update(c["id"] + ".avz" for c in json.loads(examples.read_bytes())["cases"])
 FIRST = CASES[0]["id"]
 INITIAL = (ASSETS / (FIRST + ".avh")).read_bytes()
 MODEL = json.loads((ASSETS / "manifest.json").read_bytes())["sha256"]
@@ -304,10 +310,16 @@ def interactive(page, folder):
         page.locator(f"[data-mode={mode}]").click()
         expect(page.locator("#forecast-unit")).to_have_text("VIL" if mode == "truth" else "P")
 
-    for j, c in enumerate(CASES):
+    cases = json.loads(page.locator("#config").text_content())["cases"]
+    assert len(cases) in (4, 10)
+    for j, c in enumerate(cases):
         page.locator("#archive").select_option(str(j))
-        ready(page, event=c["id"], origin=12)
-        for origin in (24, 36):
+        ready(page, event=c["id"], origin=c["origin"])
+        assert hashlib.sha256(download(page, "historyFile")).hexdigest() == c["history"]
+        assert page.locator("#selection-note").is_visible() == (j >= 4)
+        for origin in (12, 24, 36):
+            if origin == c["origin"]:
+                continue
             page.locator("#origin").select_option(str(origin))
             ready(page, event=c["id"], origin=origin)
             assert series(page)[-1] != "Unknown"
@@ -373,6 +385,42 @@ def local_data(page, initial):
     expect(page.locator("#actual-value")).to_have_text("+10 min")
 
 
+def illustrations(page, path, folder):
+    cases = json.loads((path / "examples.json").read_bytes())["cases"]
+    for i, c in enumerate(cases):
+        page.locator(f'[data-rank="{i}"]').click()
+        expect(page.locator("#case-name")).to_have_text(c["id"])
+        expect(page.locator("#case-rank")).to_contain_text(f"{c['rank']:,} /")
+        expect(page.locator("#case-time")).to_have_text(c["issue"].replace("T", " ") + " UTC")
+        for j, key in enumerate(["event", "issue_scores", "slice_scores"]):
+            full, direct = c[key]
+            expect(page.locator("#case-results small").nth(j)).to_contain_text(f"{full:.6f}")
+            expect(page.locator("#case-results small").nth(j)).to_contain_text(f"{direct:.6f}")
+        if folder and i == 0:
+            page.locator("#casebook").screenshot(path=folder / (path.name + "-maps.png"))
+        page.locator("#case-map-2").press("ArrowUp")
+        page.locator("#case-map-1").press("ArrowLeft")
+        expect(page.locator("#case-probe")).to_have_text("x 47 y 47")
+        full = np.frombuffer(base64.b64decode(c["maps"][0]), dtype="u1").reshape(96, 96) / 255
+        truth = np.frombuffer(base64.b64decode(c["truth"]), dtype="u1").reshape(96, 96) / 255
+        expect(page.locator("#case-value-0")).to_have_text(f"{100 * full[47, 47]:.1f}%")
+        expect(page.locator("#case-value-2")).to_have_text("Yes" if truth[47, 47] else "No")
+        page.locator("#case-open").click()
+        ready(page, event=c["id"], origin=c["origin"], method="learned", lead=12)
+        expect(page.locator("#selection-note")).to_be_visible()
+        expect(page.locator("#level")).to_have_value("2")
+        expect(page.locator('[data-mode="by"]')).to_have_attribute("aria-pressed", "true")
+        rows = list(csv.DictReader(io.StringIO(download(page, "csv").decode("ascii"))))
+        assert [(r["x"], r["y"]) for r in rows] == [("47", "47")] * 12
+        assert max(int(r["observed_hit"]) for r in rows) == truth[47, 47]
+        prediction = maps(page)[1, -1, 2].astype(np.float64)
+        np.testing.assert_allclose(prediction, full, atol=0.5 / 255 + 1e-5, rtol=0)
+        assert abs(np.square(prediction - truth).mean() - c["slice_scores"][0]) < 2e-6
+        page.locator("[data-tab=study]").click()
+        expect(page.locator("#case-name")).to_have_text(c["id"])
+        layout(page)
+
+
 def study_ui(page, folder):
     page.locator("[data-tab=study]").click()
     expect(page.locator("#evidence")).to_be_visible()
@@ -412,6 +460,11 @@ def study_ui(page, folder):
             if abs(float(r["skill_pct"])) >= 0.005:
                 expect(page.locator("#result-skill")).to_have_text(pct)
             assert page.locator("#surface").is_visible() == (kind in ("point", "first"))
+            assert page.locator("#casebook").is_visible() == (
+                name != "validation" and kind == "first"
+            )
+        if name != "validation":
+            illustrations(page, path, folder)
         before = page.locator("#result-interval").inner_text()
         page.locator("#group-hours").select_option("16")
         assert page.locator("#result-interval").inner_text() != before
@@ -531,10 +584,21 @@ def networked(page, url, seen):
     ready(page, event="local")
     assert set(seen) == {"index.html", "network.avm", "engine.wasm"}, seen
     expect(page.locator("#share")).to_have_js_property("hidden", True)
+    cases = json.loads(page.locator("#config").text_content())["cases"]
+    if len(cases) > 4:
+        seen.clear()
+        page.goto(url + "?lang=en#study")
+        page.locator("#case-open").click()
+        c = cases[4]
+        ready(page, event=c["id"], origin=c["origin"], method="learned", lead=12)
+        assert sorted(seen) == sorted(
+            ["index.html", "study.avz", "network.avm", "engine.wasm", c["id"] + ".avz"]
+        ), seen
 
 
 def damaged(page, url, site):
     for name, message in [
+        ("study.avz", "Unable to verify"),
         (FIRST + ".avz", "verify the clip"),
         ("network.avm", "Local inference failed"),
     ]:
@@ -545,6 +609,13 @@ def damaged(page, url, site):
             route.fulfill(status=200, body=payload, content_type="application/octet-stream")
 
         page.route(url + name, replace, times=1)
+        if name == "study.avz":
+            page.goto(url + "?lang=en#study")
+            expect(page.locator("#study-message")).to_contain_text(message)
+            expect(page.locator("#evidence")).to_be_hidden()
+            page.locator("#study-retry").click()
+            expect(page.locator("#evidence")).to_be_visible()
+            continue
         page.goto(url + "?lang=en")
         expect(page.locator("#reason")).to_contain_text(message)
         expect(page.locator("#grid")).to_be_disabled()

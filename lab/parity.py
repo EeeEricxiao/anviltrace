@@ -31,8 +31,8 @@ def samples(examples=None):
     yield "levels", np.stack([data, data // 2], axis=1)
     if examples:
         names = sorted(examples.glob("*.avc"))
-        if len(names) != 4:
-            raise ValueError("expected four full validation clips")
+        if len(names) not in (4, 10):
+            raise ValueError("expected the four validation clips or all ten illustrated events")
         for name in names:
             video = np.frombuffer(name.read_bytes(), np.uint8).reshape(FRAMES, 2, SIDE, SIDE)
             for origin in ORIGINS:

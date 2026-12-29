@@ -42,6 +42,40 @@
     <a href="https://github.com/EeeEricxiao/anviltrace/blob/main/study/EXTENSION.md" target="_blank" rel="noopener" data-zh="补充评测方案">Count and run protocol</a>
     <button id="result-reset" data-zh="恢复默认比较">Reset comparison</button>
   </div>
+  <section class="panel" id="casebook" hidden>
+    <div class="research-heading">
+      <h2 data-zh="有无输运，哪些预报变化最大？">Where does transport make a difference?</h2>
+      <div id="rank-picks">
+        <button data-rank="0" data-zh="最大退步">Largest loss</button>
+        <button data-rank="1" data-zh="中间排名">Median rank</button>
+        <button data-rank="2" data-zh="最大进步">Largest gain</button>
+      </div>
+    </div>
+    <p class="selection-rule" data-zh="这里固定比较主模型和去掉输运的模型，两者种子均为 4357。按整场 Brier 分数差值事后排序，每场选取差值最接近整场均值的预报。三个例子不能代表胜负比例。">This comparison always pairs the full model with the model trained without transport, both at seed 4357. Events are ranked after scoring by their Brier differences. Each issue has the difference closest to its event mean. The three examples cannot estimate win rates.</p>
+    <div class="case-header">
+      <b id="case-name"></b>
+      <span id="case-rank"></span>
+      <span id="case-time"></span>
+    </div>
+    <div class="case-scene">
+      <div class="case-head">
+        <span data-zh="未来 60 分钟内至少一次 VIL ≥ 133">Any VIL ≥ 133 over the next 60 minutes</span>
+        <output id="case-probe"></output>
+      </div>
+      <div class="case-maps">
+        <div><div><span data-zh="主模型" id="case-title-0">AnvilTrace</span><b id="case-value-0"></b></div><canvas width="768" height="768" tabindex="0" role="img" aria-labelledby="case-title-0" aria-describedby="case-help case-value-0" id="case-map-0"></canvas></div>
+        <div><div><span data-zh="移除输运" id="case-title-1">No transport</span><b id="case-value-1"></b></div><canvas width="768" height="768" tabindex="0" role="img" aria-labelledby="case-title-1" aria-describedby="case-help case-value-1" id="case-map-1"></canvas></div>
+        <div><div><span data-zh="实测是否越线" id="case-title-2">Observed hit</span><b id="case-value-2"></b></div><canvas width="768" height="768" tabindex="0" role="img" aria-labelledby="case-title-2" aria-describedby="case-help case-value-2" id="case-map-2"></canvas></div>
+      </div>
+      <div class="legend"><span class="legend-unit">P</span><div class="legend-main"><div class="ramp" id="case-ramp"></div><div class="ticks" id="case-ticks"></div></div></div>
+      <div class="case-foot">
+        <span id="case-help" data-zh="点击地图或用方向键联动查看格点。图上概率按 1/255 取整，实测为 0 或 1。">Click any map or use arrow keys to probe the same cell. Maps round to 1/255. Observations are binary.</span>
+        <button id="case-open" data-zh="回放本次预报 →">Replay this issue →</button>
+      </div>
+    </div>
+    <div id="case-results" aria-live="polite"></div>
+    <p class="selection-rule"><span data-zh="差值为移除输运的分数减去主模型分数，正值表示主模型更好。整场取 3 次预报的平均，每次覆盖 6 个阈值和 12 个时刻。图示只取其中一组，使用未量化的概率计分。">Subtract the full model’s score from the score without transport. Positive values favor AnvilTrace. Each event averages three issues, each with six thresholds and twelve leads. The displayed slice uses a single combination scored before map rounding.</span> <a href="https://github.com/EeeEricxiao/anviltrace/blob/main/study/CASES.md" target="_blank" rel="noopener" data-zh="选例方法">Selection rules</a></p>
+  </section>
   <section class="panel" id="surface">
     <div class="research-heading">
       <h2 data-zh="各阈值和时效的相对误差降幅">Error reduction by threshold and lead</h2>

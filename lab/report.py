@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from collections import defaultdict
 
-from study import evidence, freeze, occupancy_audit
+from study import casebook, evidence, freeze, occupancy_audit
 from study.evidence import CUTS, LEADS, PRIMARY, PROBES, rows
 
 PANELS = ("test", "transfer", "validation")
@@ -67,6 +67,7 @@ def panel(base, name):
     folder = base / name
     scores, groups = estimates(folder)
     return {
+        "cases": [] if name == "validation" else casebook.check(base, name)["cases"],
         "n": evidence.SPLITS[name],
         "scores": scores,
         "groups": groups,

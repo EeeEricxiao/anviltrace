@@ -55,7 +55,7 @@ const ViewsURL = (() => {
         "learned",
       ),
       fixed: number("retention", 0, 100, config.retention) / 100,
-      origin: pick("origin", [12, 24, 36], 12),
+      origin: pick("origin", [12, 24, 36], config.cases[idx]?.origin ?? 12),
     };
     if (invalid)
       return { ...read(new URLSearchParams(), config), invalid: true };

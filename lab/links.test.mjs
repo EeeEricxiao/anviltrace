@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
 import views from "./links.js";
-const config = { cases: [{ id: "S770190" }, { id: "S782022" }], retention: 68 };
+const config = {
+  cases: [{ id: "S770190" }, { id: "S782022", origin: 36 }],
+  retention: 68,
+};
 const url = new URL("https://example.org/lab/?ignored=discard#method");
 const read = (s) => views.read(new URLSearchParams(s), config);
 assert.equal(read("").state.fixed, 0.68);
 assert.equal(read("event=1").idx, 1);
+assert.equal(read("event=1").state.origin, 36);
+assert.equal(read("event=S782022&origin=24").state.origin, 24);
+assert.equal(read("event=1&sample=0").state.origin, 12);
 for (const q of [
   "origin=13",
   "x=-1",
