@@ -178,3 +178,57 @@ def test_numpy_audit_rejects_mismatched_or_changed_records(tmp_path):
     (tmp_path / "summary.json").write_bytes(scores.encode(report))
     with pytest.raises(ValueError, match="mismatch"):
         audit.verify(clips, tmp_path, receipt, key)
+
+
+def test_recheck_paired_intervals_with_unequal_blocks_and_no_signal():
+    from study.peak import checks
+
+    clips, values, _ = fabricated()
+    for data in (values, np.zeros_like(values)):
+        raw = scores.cases(clips, data)
+        summary = scores.summarize(clips, raw)
+        checks.paired(clips, raw, summary)
+        summary["gaps"]["16"]["context-vs-global"]["peak"]["improvement_ci"][1] += 2e-6
+        with pytest.raises(ValueError, match="contrast differs"):
+            checks.paired(clips, raw, summary)
+
+
+def test_native_replay_binds_counts_and_case_order():
+    from study.peak import checks, cohort, replay
+
+    clips, values, _ = fabricated()
+    raw = scores.cases(clips, values)
+    sample = values[0].copy()
+    sample[0, 0] = 1
+    sample[0, scores.NAMES.index("raw/first")] += 1e-9
+    record = {
+        "clip": clips[0].tag,
+        "cases_sha256": cohort.digest(raw),
+        "cpu": sample.tolist(),
+        **replay.check(sample, values[0]),
+    }
+    checks.cpu(clips, raw, record)
+    with pytest.raises(ValueError, match="input"):
+        checks.cpu(clips, raw + b"\n", record)
+    for key in ("max_error", "compared", "matched_counts"):
+        with pytest.raises(ValueError, match="CPU"):
+            checks.cpu(clips, raw, {**record, key: record[key] + 1})
+    record["cpu"][0][1] += 1
+    with pytest.raises(ValueError):
+        checks.cpu(clips, raw, record)
+
+
+def test_web_record_binds_browser_kernel_engine_and_counts():
+    import json
+
+    from study.peak import checks, cohort, lock
+
+    record = json.loads((cohort.RECORDS / "browser.json").read_bytes())
+    key = lock.check()
+    checks.browser(record, key)
+    for field in ("freeze_sha256", "peak_js_sha256", "engine_sha256", "clips"):
+        with pytest.raises(ValueError, match="coverage"):
+            checks.browser({**record, field: None}, key)
+    record["results"]["demo"]["max_abs"] = float("nan")
+    with pytest.raises(ValueError, match="parity"):
+        checks.browser(record, key)

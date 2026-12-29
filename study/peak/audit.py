@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import cohort, lock, reliability, scores
+from . import checks, cohort, lock, reliability, scores
 
 
 def check_equal(actual, expected, location="report"):
@@ -81,6 +81,7 @@ def verify(clips, folder, receipt, lock_sha):
     report = scores.summarize(clips, raw)
     check_equal(report, json.loads((folder / "summary.json").read_bytes()))
     reliability.verify(table, report)
+    checks.paired(clips, raw, report)
     return report
 
 
@@ -89,11 +90,19 @@ def audit(folder, panels):
     base = cohort.RECORDS
     print("frozen inputs", lock_sha)
     entries = cohort.inventory()
+    checks.browser(json.loads((base / "browser.json").read_bytes()), lock_sha)
+    stored = folder.resolve() == base.resolve()
+    if stored:
+        replay = json.loads((base / "cpu.json").read_bytes())
+        if replay["freeze_sha256"] != lock_sha or set(replay["panels"]) != set(cohort.SPLITS[2:]):
+            raise ValueError("CPU replay provenance mismatch")
     for panel in panels:
         if panel not in cohort.SPLITS[2:]:
             raise ValueError("unknown evaluation panel")
         clips = [c for c in entries if c.split == panel]
         result = verify(clips, folder / panel, (base / (panel + ".csv")).read_bytes(), lock_sha)
+        if stored:
+            checks.cpu(clips, (base / panel / "cases.csv").read_bytes(), replay["panels"][panel])
         row = result["gaps"]["8"]["context-vs-raw"]["peak"]
         estimate = row["skill_pct"]
         label = "undefined" if estimate is None else f"{estimate:.6f}%"
@@ -107,12 +116,13 @@ def audit(folder, panels):
             label,
             row["skill_ci_pct"],
         )
-    if folder == base:
+    print("paired bootstrap, omission ranges, browser inputs and parity bounds agree")
+    if stored:
         benchmark(
             json.loads((base / "benchmark.json").read_bytes()),
             cohort.digest((base / "fit.json").read_bytes()),
         )
-        print("benchmark inputs, parity, samples and medians agree")
+        print("CPU replay, benchmark inputs, parity, samples and medians agree")
 
 
 def main():
