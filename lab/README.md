@@ -47,6 +47,7 @@ Use the [forecast environment](../study/README.md), Node 24, Zig 0.14.1 and a di
 python -m lab.fetch scratch/clips
 python -m lab.compile scratch/engine.wasm
 python -m lab.build scratch/engine.wasm scratch/clips scratch/demo
+python -S -m tools.release lab scratch/demo
 python -m lab.parity scratch/demo/site/engine.wasm scratch/demo/site/network.avm --examples scratch/clips
 node lab/check.mjs scratch/demo/site/engine.wasm scratch/demo/site/network.avm src/anviltrace/assets/S770190.avh
 node lab/duration.test.mjs scratch/demo/site/engine.wasm scratch/demo/site/network.avm src/anviltrace/assets/S770190.avh

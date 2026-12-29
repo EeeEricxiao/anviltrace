@@ -4,7 +4,7 @@
 
 **What is the chance that a radar echo reaches a threshold at least once in the next hour?** AnvilTrace learns how successive scans depend on one another. From 13 observed scans it predicts the first hit, hit count and consecutive runs over the next 12 scans.
 
-**[Open the radar lab](https://EeeEricxiao.github.io/anviltrace/?lang=en#lab)** · [Download the offline HTML](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.2.0/AnvilTrace.html) · [Explore the study](https://EeeEricxiao.github.io/anviltrace/?lang=en#study) · [Python and weights](https://github.com/EeeEricxiao/anviltrace/releases/tag/v0.2.0)
+**[Open the radar lab](https://EeeEricxiao.github.io/anviltrace/?lang=en#lab)** · [Download the offline HTML](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.2.0/AnvilTrace.html) · [Explore the study](https://EeeEricxiao.github.io/anviltrace/?lang=en#study) · [Python and weights](https://github.com/EeeEricxiao/anviltrace/releases/tag/v0.2.0) · [Verify downloads](docs/release.md)
 
 [![Two radar fields and a cell trace. In the initial example the forecast is 44.2% by one hour and 29.0% exactly at one hour.](docs/figures/lab.png)](https://EeeEricxiao.github.io/anviltrace/?lang=en#lab)
 

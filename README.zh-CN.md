@@ -4,7 +4,7 @@
 
 **未来一小时内，雷达回波至少有一次达到阈值的概率是多少？** AnvilTrace 从 13 帧历史扫描出发，预测接下来 12 帧中首次越线的时间、越线总次数，以及连续多帧越线的概率。相邻两帧间隔 5 分钟。
 
-**[打开中文演示](https://EeeEricxiao.github.io/anviltrace/?lang=zh#lab)** · [下载单文件离线版](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.2.0/AnvilTrace.html) · [交互查看实测结果](https://EeeEricxiao.github.io/anviltrace/?lang=zh#study) · [Python 包与权重](https://github.com/EeeEricxiao/anviltrace/releases/tag/v0.2.0)
+**[打开中文演示](https://EeeEricxiao.github.io/anviltrace/?lang=zh#lab)** · [下载单文件离线版](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.2.0/AnvilTrace.html) · [交互查看实测结果](https://EeeEricxiao.github.io/anviltrace/?lang=zh#study) · [Python 包与权重](https://github.com/EeeEricxiao/anviltrace/releases/tag/v0.2.0) · [校验下载文件](docs/release.md)
 
 [![历史雷达图、未来一小时累计越线概率图与单格点曲线。选中位置在第 60 分钟越线的概率为 29.0%，60 分钟内至少越线一次的概率为 44.2%。](docs/figures/lab-zh.png)](https://EeeEricxiao.github.io/anviltrace/?lang=zh#lab)
 

@@ -147,6 +147,7 @@ jobs:
           zig="$(python -c 'from pathlib import Path; import ziglang; print(Path(ziglang.__file__).with_name("zig"))')"
           python -m lab.compile scratch/engine.wasm --zig "$zig"
           python -m lab.build scratch/engine.wasm scratch/clips dist
+          python -S -m tools.release lab dist
           python -m study.deployment scratch/clips
           python -m lab.parity dist/site/engine.wasm dist/site/network.avm --examples scratch/clips
           python -m lab.peak_parity dist/site/engine.wasm dist/site/network.avm scratch/clips

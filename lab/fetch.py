@@ -14,6 +14,8 @@ import numpy as np
 from anviltrace import source
 from anviltrace.formats import FEATURES, FRAMES, SIDE, pool, split_case
 
+from .markup import public_case
+
 CASES = Path(__file__).resolve().parents[1] / "study" / "records" / "examples.json"
 
 
@@ -43,26 +45,7 @@ def records(*, development=False):
                     or not 0 <= row["index"] < source.ALL[row["shard"] - 1].count
                 ):
                     raise ValueError("unexpected held-out illustration")
-                values.append(
-                    {
-                        k: row[k]
-                        for k in (
-                            "id",
-                            "panel",
-                            "position",
-                            "shard",
-                            "index",
-                            "first",
-                            "origin",
-                            "issue",
-                            "group",
-                            "history",
-                            "future",
-                            "raw",
-                            "clip",
-                        )
-                    }
-                )
+                values.append(public_case(row))
         if len({v["id"] for v in values}) != 10:
             raise ValueError("repeated example identifier")
     for v in values:
