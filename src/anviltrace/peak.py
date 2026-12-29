@@ -250,3 +250,74 @@ def compare_weights(
     scaled = (first, *(_inputs(p, keep, w)[2] for w in weights[1:]))
     basis = _basis(p, keep)
     return tuple(basis.project(w) for w in scaled)
+
+
+def path_probability(p: Tensor, keep: Tensor, weight: Tensor, categories: Tensor) -> Tensor:
+    """Exact probability [B] of one specified category path [B,T] per selected cell.
+
+    Categories are integers in 0..K. Missing support gives exactly zero.
+    """
+    bands = _selected(p, keep, weight)
+    if (
+        categories.shape != p.shape[:2]
+        or categories.device != p.device
+        or categories.dtype not in (torch.int32, torch.int64)
+        or ((categories < 0) | (categories > p.shape[2])).any()
+    ):
+        raise ValueError("expected integer paths [batch, lead] in 0..thresholds")
+    width = bands.width[..., 0]
+    mass = width
+    for t in range(p.shape[1]):
+        if t:
+            r = bands.keep[:, t - 1, None]
+            mass = r * mass + (1 - r) * width * mass.sum(1, keepdim=True)
+        mass = mass * (bands.category[:, t] == categories[:, t, None])
+    maximum = categories.amax(1, keepdim=True).long()
+    terminal = bands.suffix[-1][:, 0].gather(1, maximum)
+    return mass.sum(1) * terminal[:, 0] / bands.z
+
+
+@torch.no_grad()
+def sample_cell(
+    p: Tensor, keep: Tensor, weight: Tensor, n: int, *, generator: torch.Generator | None = None
+) -> Tensor:
+    """Sample [B,n,T] category paths using the exact suffix-weighted transitions.
+
+    Draws use a posterior probability of retaining the previous rank and a
+    posterior distribution over new bands on refresh. No rejection loop is
+    needed. As in `arrival.sample_cell` the batch identifies separate cells.
+    """
+    if type(n) is not int or n <= 0:
+        raise ValueError("expected a positive sample count")
+    bands = _selected(p, keep, weight)
+    batch = len(p)
+
+    def uniform():
+        return torch.rand((batch, n), dtype=torch.float64, device=p.device, generator=generator)
+
+    maximum = torch.zeros(batch, n, dtype=torch.long, device=p.device)
+    band = torch.zeros_like(maximum)
+    path = []
+    for t, value in enumerate(bands.suffix):
+        category = bands.category[:, t]
+        possible = torch.maximum(bands.level, category[..., None])
+        future = value.gather(2, possible)
+        # For each old maximum, integrate the continuation weight over
+        # the new rank. Use one random number per draw, across all maxima.
+        cdf = (bands.width * future).transpose(1, 2).cumsum(2)
+        fresh = cdf[:, :, -1]
+        targets = uniform()[:, None].expand(-1, cdf.shape[1], -1).contiguous()
+        choices = torch.searchsorted((cdf / fresh[..., None]).contiguous(), targets, right=True)
+        redraw = choices.gather(1, maximum[:, None]).squeeze(1)
+        if t:
+            r = bands.keep[:, t - 1, None]
+            same = future.flatten(1).gather(1, band * future.shape[2] + maximum)
+            kept = r * same
+            prob = kept / (kept + (1 - r) * fresh.gather(1, maximum))
+            band = torch.where(uniform() < prob, band, redraw)
+        else:
+            band = redraw
+        observed = category.gather(1, band)
+        maximum = torch.maximum(maximum, observed)
+        path.append(observed)
+    return torch.stack(path, dim=2)

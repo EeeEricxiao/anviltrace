@@ -258,3 +258,54 @@ def test_cap_kernel_wont_silently_drop_gradients_or_excessive_weights():
         peak.reweight(p.detach(), r, scales, backend="cuda")
     with pytest.raises(ValueError, match="12 leads"):
         peak.reweight(p[:, :4].detach(), r[:, :3], w.detach(), backend="cuda")
+
+
+@pytest.mark.parametrize("mode", ["independent", "shared", "mixed"])
+def test_path_probabilities_and_posterior_samples(mode):
+    keep = {"independent": [0.0, 0.0, 0.0], "shared": [1.0, 1.0, 1.0], "mixed": [0.25, 0.5, 0.875]}[
+        mode
+    ]
+    p = torch.tensor([[0.5, 0.125], [0.75, 0.75], [0.75, 0.5], [0.25, 0.0]], dtype=torch.float64)
+    r = torch.tensor(keep, dtype=p.dtype)
+    w = torch.tensor([0.125, 1.0, 3.0], dtype=p.dtype)
+    paths = torch.tensor(list(product(range(3), repeat=4)), dtype=torch.long)
+    rows = [list(map(Fraction, row)) for row in p.tolist()]
+    numerators = [
+        float(probability(seq, rows, list(map(Fraction, keep)))) * float(w[max(seq)])
+        for seq in paths.tolist()
+    ]
+    expected = torch.tensor(numerators, dtype=p.dtype)
+    expected /= expected.sum()
+    exact = peak.path_probability(
+        p.expand(len(paths), -1, -1), r.expand(len(paths), -1), w.expand(len(paths), -1), paths
+    )
+    close(exact, expected)
+    n = 60000
+
+    def draw():
+        return peak.sample_cell(
+            p[None], r[None], w[None], n, generator=torch.Generator().manual_seed(72)
+        )
+
+    sample = draw()
+    assert sample.shape == (1, n, 4) and torch.equal(sample, draw())
+    index = (sample[0] * torch.tensor([27, 9, 3, 1])).sum(1)
+    counts = torch.bincount(index, minlength=len(paths))
+    assert not counts[exact == 0].any()
+    # This check exercises the sampler only. The PMF comparison above is exact.
+    assert ((counts - n * exact).abs() <= 7 * (n * exact * (1 - exact)).sqrt() + 5).all()
+
+
+def test_sample_boundaries_and_bad_paths():
+    p = torch.tensor([[[1.0, 1.0, 0.0]], [[0.0, 0.0, 0.0]]])
+    r = torch.empty(2, 0)
+    w = torch.tensor([[1.0, 1.0, 0.1, 1.0], [0.2, 1.0, 1.0, 1.0]])
+    y = peak.sample_cell(p, r, w, 60)
+    assert (y[0] == 2).all() and (y[1] == 0).all()
+    close(peak.path_probability(p, r, w, y[:, 0]), torch.ones(2, dtype=torch.float64))
+    for n in (True, 0, -2, 0.5):
+        with pytest.raises(ValueError, match="count"):
+            peak.sample_cell(p, r, w, n)
+    for seq in (y, y[:, 0].float(), y[:, 0] + 3, y[:, 0] - 1):
+        with pytest.raises(ValueError, match="integer"):
+            peak.path_probability(p, r, w, seq)
