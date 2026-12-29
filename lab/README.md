@@ -1,10 +1,10 @@
 # The local browser lab
 
-[Open the lab](https://EeeEricxiao.github.io/anviltrace/) · [Download a self-contained HTML file](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.1.0/AnvilTrace.html) · [中文](../README.zh-CN.md)
+[Open the lab](https://EeeEricxiao.github.io/anviltrace/) · [Download a self-contained HTML file](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.2.0/AnvilTrace.html) · [中文](../README.zh-CN.md)
 
 The site runs `main-4357` in a dedicated worker. The offline build embeds the same assets, including the model, ten historical clips and study tables. Modern browser support for WebAssembly SIMD, Web Crypto and gzip decompression is required. Open the downloaded HTML in a browser. GitHub's source preview cannot run it.
 
-## Try four experiments
+## Explore the original model
 
 1. **When or by when?** Keep cell (48, 48) and VIL ≥ 133 in [the initial example](https://EeeEricxiao.github.io/anviltrace/?event=S770190&origin=12&level=133&x=48&y=48#lab). Compare **At** with **By** at +60 min. **Actual** shows the single observed scan at the chosen lead. A hit can occur earlier and be absent from this scan.
 2. **How much does temporal dependence matter?** Switch between learned, fixed, independent and shared ranks. The single-scan probabilities stay fixed. Open **Hits and runs**. The count includes gaps. A run requires consecutive scans inside the selected window. The default example has four observed hits in the coming hour with a longest run of two scans.
@@ -14,6 +14,12 @@ The site runs `main-4357` in a dedicated worker. The offline build embeds the sa
 The plot averages over all grid cells, including those already above the threshold. The **below at issue** filter applies only to the score surface. For each bin let `s` be the sum of forecasts and `h` the number of hits. The mean absolute bin gap in percentage points is `100 × sum(abs(s − h)) / total observations`. Opposite errors in different bins do not cancel. Its magnitude depends on bin edges. With expansion on, the horizontal and vertical position of probability `p` is `log(1 + 100000 p) / log(100001)` on a unit axis. The origin remains visible.
 
 The **Method** tab explains the assumptions. A cell inspection displays three source scales, sample coordinates and the contribution of the locally generated distribution. The inverse path is a fitted sampling rule. There is no observed velocity field against which to verify it.
+
+## Explore peak calibration
+
+1. Open [the peak explorer](https://EeeEricxiao.github.io/anviltrace/?lang=en#peak). With a historical clip, pick a cell and compare the original probability curve with the history-dependent rule. Switch to the manual setting, adjust the multiplier and inspect a few sampled paths. Changing the random draw affects the illustrations only. The curves come from an exact recursion. The multiplier applies to whole paths whose highest category reaches the target. It does not directly multiply displayed probabilities.
+2. Open [the follow-up results](https://EeeEricxiao.github.io/anviltrace/?lang=en#peak-study). Compare the primary January–April estimate with the later panels. Change the block gap from 8 to 16 hours to see how grouping changes uncertainty. In [May–August at level 219](https://EeeEricxiao.github.io/anviltrace/?lang=en&period=may-aug&score=level&target=219&bin=context&expanded=1#peak-study), inspect the forecast and observed rates within each bin. The study tab reads saved aggregates. These 1,834 clips differ from the ten interactive illustrations.
+3. Read [how the rule was fitted](../study/peak/README.md) and [where it fails](../docs/peak-results.md). The original forecast remains the default. A research adjustment in the peak view leaves the main map exports unchanged.
 
 ## Local data and exports
 
@@ -26,6 +32,8 @@ The [file reader](codec.js) accepts exactly 13 native frames or pooled frames in
 | Model input · AVH | Only the 13 observed pooled frames, suitable for the Python CLI |
 | Map pair · PNG | Current view, timing, scale and attribution |
 | Link to this view | Online examples only. Transfers public event ID, origin, coordinates, lead, level, mode, dependence choice and language |
+| Peak · CSV | 69 data rows for one cell, with both laws, the expected count, category weights and source identifiers |
+| Peak study · CSV | Paired comparisons across periods or every probability bin in the selected period |
 | Study · CSV | Selected threshold-by-lead surface or calibration bins with counts |
 | Study links | Open the online comparison, a [ranked example](https://EeeEricxiao.github.io/anviltrace/?panel=test&reference=direct-4357&rank=low&focus=casebook#study), tile or calibration chart. Unknown settings are discarded. Invalid selections restore defaults with a visible notice |
 
@@ -42,7 +50,10 @@ python -m lab.build scratch/engine.wasm scratch/clips scratch/demo
 python -m lab.parity scratch/demo/site/engine.wasm scratch/demo/site/network.avm --examples scratch/clips
 node lab/check.mjs scratch/demo/site/engine.wasm scratch/demo/site/network.avm src/anviltrace/assets/S770190.avh
 node lab/duration.test.mjs scratch/demo/site/engine.wasm scratch/demo/site/network.avm src/anviltrace/assets/S770190.avh
+python -m lab.peak_parity scratch/demo/site/engine.wasm scratch/demo/site/network.avm scratch/clips
 node lab/links.test.mjs
+node lab/peak.test.mjs
+node lab/peak-stats.test.mjs
 node lab/codec.test.mjs
 node lab/replay.test.mjs
 ```

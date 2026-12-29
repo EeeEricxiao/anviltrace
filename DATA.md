@@ -13,3 +13,18 @@ The primary comparison uses only the storm-event subset. The sampling procedure 
 ## Transfer data
 
 The separate transfer check reads `data/vil/2019/SEVIR_VIL_RANDOMEVENTS_2019_0901_1231.h5`. Its October and November rows give a later sample with a different location selection process, described in [the protocol](study/PROTOCOL.md). As the SEVIR paper explains, random-event centers are more likely near high radar intensities. This is not a uniform draw over land. The same credit and terms apply.
+
+## Peak calibration study
+
+The [follow-up inventory](study/peak/records/cohort.csv) uses four RANDOMEVENTS objects with the same attribution and encoding. The [reader](study/peak/obtain.py) checks the four versions listed in [cohort.py](study/peak/cohort.py). Public object keys follow `data/vil/<year>/SEVIR_VIL_RANDOMEVENTS_<year>_<dates>.h5`.
+
+| Year and dates | Role | Available rows | Used | Row digests |
+| --- | --- | ---: | ---: | --- |
+| 2018 · 0901_1231 | Fitting and selection | 2,244 | 1,259 | [Development](study/peak/records/development.csv) |
+| 2019 · 0101_0430 | Primary comparison | 2,256 | 1,153 | [January–April](study/peak/records/jan-apr.csv) |
+| 2019 · 0501_0831 | Later check | 2,324 | 385 | [May–August](study/peak/records/may-aug.csv) |
+| 2019 · 0901_1231 | September check | 2,239 | 296 | [September](study/peak/records/sep.csv) |
+
+Event IDs can repeat. Each key includes the archive number and zero-based record index. The [plan](study/peak/PROTOCOL.md) excludes centers from October 2019 onward, missing scans, irregular cadence and centers within 250 minutes of any of the 4,992 earlier study centers. That last rule removes 3,777 rows. The remaining sample favors times away from those earlier clips. Months, weather and sampling conditions change together. A difference between panels does not isolate a seasonal effect.
+
+The [replay guide](study/peak/README.md) explains how to fetch just the selected byte ranges and check their SHA-256 receipts. Each row digest covers one complete native clip in the archive's storage order. The paired pooled digest covers all 49 scans after spatial aggregation. The original transfer archive also has a full-object receipt.

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from anviltrace import source
+from anviltrace import __version__, source
 from anviltrace.formats import split_case
 from anviltrace.predict import asset, manifest
 from study import casebook
@@ -129,6 +129,7 @@ def build(module, examples, output, *, development=False):
     icon = text("mark.svg")
     html = text("index.html")
     for key, value in (
+        ("VERSION", __version__),
         ("LOGO", icon),
         ("ICON", "data:image/svg+xml;base64," + b64(icon.encode())),
         (

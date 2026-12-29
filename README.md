@@ -4,7 +4,7 @@
 
 **What is the chance that a radar echo reaches a threshold at least once in the next hour?** AnvilTrace learns how successive scans depend on one another. From 13 observed scans it predicts the first hit, hit count and consecutive runs over the next 12 scans.
 
-**[Open the radar lab](https://EeeEricxiao.github.io/anviltrace/?lang=en#lab)** · [Download the offline HTML](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.1.0/AnvilTrace.html) · [Explore the study](https://EeeEricxiao.github.io/anviltrace/?lang=en#study) · [Python and weights](https://github.com/EeeEricxiao/anviltrace/releases/tag/v0.1.0)
+**[Open the radar lab](https://EeeEricxiao.github.io/anviltrace/?lang=en#lab)** · [Download the offline HTML](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.2.0/AnvilTrace.html) · [Explore the study](https://EeeEricxiao.github.io/anviltrace/?lang=en#study) · [Python and weights](https://github.com/EeeEricxiao/anviltrace/releases/tag/v0.2.0)
 
 [![Two radar fields and a cell trace. In the initial example the forecast is 44.2% by one hour and 29.0% exactly at one hour.](docs/figures/lab.png)](https://EeeEricxiao.github.io/anviltrace/?lang=en#lab)
 
@@ -40,6 +40,16 @@ Intervals resample linked time blocks 9,999 times with the models fixed. The tra
 
 [Full analysis](docs/results.md) · [Generated tables](docs/tables.md) · [Protocol and timing of decisions](study/README.md#timing-of-design-choices)
 
+## Can the peak correction transfer?
+
+The new [peak explorer](https://EeeEricxiao.github.io/anviltrace/?lang=en#peak) lets you change the odds of a high peak and see what that implies for **all 12 scans**. Each possible future receives a weight based on its maximum category. An exact recursion recalculates first hits, counts and runs under the same adjusted distribution. You can also draw complete paths for one cell.
+
+We fit two rules on 1,259 clips from 2018 and tested them on 1,834 other clips. The history-dependent rule reduced the mean Brier score for reaching six levels by 60 minutes by **0.586%** in January–April 2019. It **increased error by 0.214%** in May–August. Most of the early gain came from the lowest two thresholds. Both adjustments stay opt-in.
+
+[![Relative error reduction by period and contribution of each threshold](docs/figures/peak-shift.svg)](https://EeeEricxiao.github.io/anviltrace/?lang=en#peak-study)
+
+[Read the results](docs/peak-results.md) · [Explore all three periods](https://EeeEricxiao.github.io/anviltrace/?lang=en#peak-study) · [Derivation and CUDA implementation](docs/peak.md) · [Repeat the study](study/peak/README.md)
+
 ## Run it locally
 
 From a checkout with Python 3.11+ and a fresh environment, run
@@ -48,9 +58,10 @@ From a checkout with Python 3.11+ and a fresh environment, run
 python -m pip install .
 anviltrace --cell 48 48 --level 133 --length 3
 python examples/one_cell.py
+anviltrace --peak-fit context --cell 48 48 --level 133 --length 3 --json
 ```
 
-The [wheel](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.1.0/anviltrace-0.1.0-py3-none-any.whl) also includes the primary fit and one history. Inference works on CPU without downloads.
+The [wheel](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.2.0/anviltrace-0.2.0-py3-none-any.whl) also includes the primary fit and one history. Inference works on CPU without downloads.
 
 ```python
 from anviltrace.predict import Predictor, example
@@ -60,7 +71,7 @@ cell = forecast.cell(48, 48, level=133, length=3)
 print(cell["point"][-1], cell["by"][-1], cell["run_by"][-1])
 ```
 
-[Input formats, arrays and mixtures](docs/api.md) · [Browser build](lab/README.md) · [All nine weights](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.1.0/anviltrace-0.1.0-models.zip)
+[Input formats, arrays and mixtures](docs/api.md) · [Browser build](lab/README.md) · [All nine weights](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.2.0/anviltrace-0.2.0-models.zip)
 
 ## Inside the implementation
 
@@ -74,6 +85,8 @@ To check the published study from the repository root using only NumPy, run
 python -m pip install numpy==2.4.6
 python -m study.audit
 python -m study.readout
+python -m study.peak.audit
+python -m study.peak.readout
 ```
 
 The audit checks internal consistency. The [reproduction guide](study/README.md) covers raw observations, training, the frozen evaluator and independent reruns.

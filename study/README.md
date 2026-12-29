@@ -4,6 +4,8 @@
 
 Use the repository root for every command on this page. All reference scores are shipped in [records](records). The audit reads those files without downloading observations or importing PyTorch. The full experiment uses the seven SEVIR VIL objects described in the [archive receipts](records/archives.json).
 
+The [peak calibration follow-up](peak/README.md) has its own plan, sample, frozen inputs, scores and reproduction commands. It uses the same released network.
+
 ## 1. Check the evidence on a laptop
 
 Use a fresh Python environment. The examples here use Python 3.12.
@@ -50,10 +52,10 @@ python -m pytest -q
 anviltrace --level 133 --cell 48 48
 ```
 
-The main fit and one input are built into the package. For all fits, unpack the [model bundle](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.1.0/anviltrace-0.1.0-models.zip). Its flat layout and a training directory produced by `study.plan` are both accepted.
+The main fit and one input are built into the package. For all fits, unpack the [model bundle](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.2.0/anviltrace-0.2.0-models.zip). Its flat layout and a training directory produced by `study.plan` are both accepted.
 
 ```sh
-python -m zipfile -e anviltrace-0.1.0-models.zip scratch/models
+python -m zipfile -e anviltrace-0.2.0-models.zip scratch/models
 python -m study.freeze --models scratch/models
 anviltrace --models scratch/models --model mixture --json
 python -m lab.fetch scratch/clips

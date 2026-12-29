@@ -2,10 +2,10 @@
 
 [Browser](../lab/README.md) · [Model](model.md) · [Probability law](rank.md) · [Reproduce the scores](../study/README.md)
 
-Use Python 3.11 or later in a fresh environment. The [release](https://github.com/EeeEricxiao/anviltrace/releases/tag/v0.1.0) includes a wheel with the primary model and one observed history. To install it after downloading, run
+Use Python 3.11 or later in a fresh environment. The [release](https://github.com/EeeEricxiao/anviltrace/releases/tag/v0.2.0) includes a wheel with the primary model and one observed history. To install it after downloading, run
 
 ```sh
-python -m pip install ./anviltrace-0.1.0-py3-none-any.whl
+python -m pip install ./anviltrace-0.2.0-py3-none-any.whl
 anviltrace --cell 48 48 --level 133 --length 3
 ```
 
@@ -158,10 +158,10 @@ Use the **base** probabilities and all six thresholds for this calculation. Supp
 
 ## Load a matched control or mixture
 
-Extract the [model archive](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.1.0/anviltrace-0.1.0-models.zip). The [catalog](../src/anviltrace/assets/study.json) pins all nine weight digests. A study identifier also determines how to apply those tensors. A direct fit bypasses the transported histograms, and a point-only fit needs the fixed 0.68 retention rule.
+Extract the [model archive](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.2.0/anviltrace-0.2.0-models.zip). The [catalog](../src/anviltrace/assets/study.json) pins all nine weight digests. A study identifier also determines how to apply those tensors. A direct fit bypasses the transported histograms, and a point-only fit needs the fixed 0.68 retention rule.
 
 ```sh
-python -m zipfile -e anviltrace-0.1.0-models.zip scratch/models
+python -m zipfile -e anviltrace-0.2.0-models.zip scratch/models
 anviltrace --models scratch/models --model direct-4357
 anviltrace --models scratch/models --model mixture --json
 python examples/one_cell.py --models scratch/models

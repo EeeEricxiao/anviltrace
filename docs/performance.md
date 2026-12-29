@@ -4,7 +4,7 @@
 
 These measurements answer three questions. How much work is required to integrate the rank process on a GPU? How quickly can the offline engine recompute a map on a CPU? How closely do the deployed paths reproduce the recorded predictions and scores?
 
-All timings below are from one laptop and twelve fixed histories. The [GPU](../study/records/benchmark.json) and [WebAssembly](../study/records/web-benchmark.json) records include raw samples and the same input digest. Four validation events each supply three different forecast origins. The browser wrapper returns a full single-issue prediction on the host. GPU operations use resident tensors. Their timings have different boundaries.
+These timings come from one laptop. The first two benchmarks use twelve fixed histories. The last benchmark isolates peak reweighting on one of those histories. The [GPU](../study/records/benchmark.json) and [WebAssembly](../study/records/web-benchmark.json) records include raw samples and the same input digest. Four validation events each supply three different forecast origins. The browser wrapper returns a full single-issue prediction on the host. GPU operations use resident tensors. Their timings have different boundaries.
 
 ## WebAssembly SIMD128
 
@@ -84,4 +84,27 @@ With the [full cache](../study/README.md#3-prepare-the-full-data) and both compi
 
 ```sh
 node lab/replay.mjs scratch/data scratch/demo/site/engine.wasm scratch/demo/site/network.avm test scratch/test-web.json scratch/previous.wasm
+```
+
+## Reweighting the peak distribution
+
+The [paired measurement](../study/peak/records/benchmark.json) uses one history, `S770190` at origin 12. Both implementations process all 9,216 cells and both weight vectors together. They return single-scan exceedances, cumulative hits at every lead and a seven-category peak distribution. The [derivation](peak.md) gives the band recursion and the equivalent calculation with two threshold caps.
+
+| Postprocessor | Median | Peak additional tensor allocation |
+| --- | ---: | ---: |
+| Float64 PyTorch operations on GPU | 566.401 ms | 83.55 MiB |
+| Specialized float64 CUDA kernel | 20.715 ms | 90.35 MiB |
+
+The ratio of medians was **27.34×** on the RTX 5070 Ti Laptop GPU, with PyTorch 2.11.0+cu128 and CUDA 12.8. The specialized path used 6.80 MiB more peak allocation. The input forecast, history features and coefficients were already on the GPU. The [measurement](../study/peak/benchmark.py) excludes inference, weight calculation, kernel compilation and data loading. It uses synchronized wall time, two warmups per method, then 12 pairs with alternating order. Each implementation repeated its own outputs exactly. The maximum absolute difference across implementations was below `1.56e-15`. The speed ratio applies only to these two simultaneous posterior queries on this one history.
+
+```sh
+python -m study.peak.benchmark --output scratch/posterior.json
+```
+
+### Browser agreement on the same cell inputs
+
+[Python and JavaScript](../lab/peak_parity.py) started with identical WebAssembly single-scan maps and retention rates on 30 issues from ten clips. The comparison covers 240 cell-issues, six thresholds, the two fitted rules and one fixed illustrative rule. Each combination contributes 12 single-scan, 12 cumulative, 12 first-hit and 12 run probabilities, 13 count probabilities and seven peak masses. The run length varies by threshold. The largest absolute difference across [293,760 values](../study/peak/records/browser.json) was below `3.34e-15`. These figures isolate the double-precision probability calculation. End-to-end model differences are measured separately above.
+
+```sh
+python -m lab.peak_parity scratch/demo/site/engine.wasm scratch/demo/site/network.avm scratch/clips
 ```

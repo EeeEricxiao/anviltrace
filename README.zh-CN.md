@@ -4,7 +4,7 @@
 
 **未来一小时内，雷达回波至少有一次达到阈值的概率是多少？** AnvilTrace 从 13 帧历史扫描出发，预测接下来 12 帧中首次越线的时间、越线总次数，以及连续多帧越线的概率。相邻两帧间隔 5 分钟。
 
-**[打开中文演示](https://EeeEricxiao.github.io/anviltrace/?lang=zh#lab)** · [下载单文件离线版](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.1.0/AnvilTrace.html) · [交互查看实测结果](https://EeeEricxiao.github.io/anviltrace/?lang=zh#study) · [Python 包与权重](https://github.com/EeeEricxiao/anviltrace/releases/tag/v0.1.0)
+**[打开中文演示](https://EeeEricxiao.github.io/anviltrace/?lang=zh#lab)** · [下载单文件离线版](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.2.0/AnvilTrace.html) · [交互查看实测结果](https://EeeEricxiao.github.io/anviltrace/?lang=zh#study) · [Python 包与权重](https://github.com/EeeEricxiao/anviltrace/releases/tag/v0.2.0)
 
 [![历史雷达图、未来一小时累计越线概率图与单格点曲线。选中位置在第 60 分钟越线的概率为 29.0%，60 分钟内至少越线一次的概率为 44.2%。](docs/figures/lab-zh.png)](https://EeeEricxiao.github.io/anviltrace/?lang=zh#lab)
 
@@ -42,6 +42,16 @@
 
 [结果分析](docs/results.md) · [自动生成的数值附录](docs/tables.md) · [训练和实验冻结顺序](study/README.md#timing-of-design-choices)
 
+## 修正峰值后，换个时段还有效吗？
+
+在[峰值实验](https://EeeEricxiao.github.io/anviltrace/?lang=zh#peak)中，可以调整高峰值出现的可能性，观察**整整 12 帧**的概率如何变化。算法按未来一小时的最高等级给每条可能的轨迹赋权，再用同一个修正分布计算首次越线、越线次数和连续越线的概率。还可以抽取单个格点的完整轨迹，直观看到几条不同的未来。
+
+两种修正都在 2018 年的 1,259 个片段上拟合，另用 1,834 个片段评测。以六个阈值的一小时累计越线 Brier 分数取平均，历史状态修正在 2019 年 1 至 4 月让误差**降低 0.586%**，到了 5 至 8 月却让误差**增加 0.214%**。前期收益主要来自最低两个阈值。两种修正都需要手动开启。
+
+[![三个时段的误差相对降幅、配对区间与六个阈值的贡献](docs/figures/peak-shift.zh-CN.svg)](https://EeeEricxiao.github.io/anviltrace/?lang=zh#peak-study)
+
+[研究解读](docs/peak-results.zh-CN.md) · [逐时段对比](https://EeeEricxiao.github.io/anviltrace/?lang=zh#peak-study) · [算法推导与 CUDA 实现](docs/peak.md) · [完整复现步骤](study/peak/README.md)
+
 ## 本地运行
 
 浏览器版在本地 WebAssembly 工作线程中运行模型。单文件版内置权重、10 条历史记录和评估表，下载后可断网使用。导入自己的历史帧时，内容保留在本机。详见[输入格式与导出方式](lab/README.md)。
@@ -52,9 +62,10 @@
 python -m pip install .
 anviltrace --cell 48 48 --level 133 --length 3
 python examples/one_cell.py
+anviltrace --peak-fit context --cell 48 48 --level 133 --length 3 --json
 ```
 
-也可以直接下载 [wheel](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.1.0/anviltrace-0.1.0-py3-none-any.whl)，其中已包含主模型和一段历史输入。CPU 即可运行。
+也可以直接下载 [wheel](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.2.0/anviltrace-0.2.0-py3-none-any.whl)，其中已包含主模型和一段历史输入。CPU 即可运行。
 
 ```python
 from anviltrace.predict import Predictor, example
@@ -64,7 +75,7 @@ cell = forecast.cell(48, 48, level=133, length=3)
 print(cell["point"][-1], cell["by"][-1], cell["run_by"][-1])
 ```
 
-[Python 接口与模型组合](docs/api.md) · [九组研究权重](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.1.0/anviltrace-0.1.0-models.zip)
+[Python 接口与模型组合](docs/api.md) · [九组研究权重](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.2.0/anviltrace-0.2.0-models.zip)
 
 ## 技术实现与复核
 
@@ -76,6 +87,8 @@ print(cell["point"][-1], cell["by"][-1], cell["run_by"][-1])
 python -m pip install numpy==2.4.6
 python -m study.audit
 python -m study.readout
+python -m study.peak.audit
+python -m study.peak.readout
 ```
 
 上述命令检查数据一致性。重新训练、从原始数据重算全部 9,453 次预报以及跨平台核对的步骤见[复现指南](study/README.md)与[性能记录](docs/performance.md)。
