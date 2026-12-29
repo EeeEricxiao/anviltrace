@@ -140,3 +140,41 @@ def test_check_exposes_incoherence_even_if_endpoint_matches():
     point[:, 1] = 0.02
     bad = peak.Reweighted(point, by, pmf)
     assert evaluate.verify_law(bad, by[:, -1]) == pytest.approx(0.08)
+
+
+def test_numpy_audit_rejects_mismatched_or_changed_records(tmp_path):
+    from study.peak import audit, cohort
+
+    clips, values, h = fabricated()
+    raw = scores.cases(clips, values)
+    report = scores.summarize(clips, raw)
+    table = reliability.encode(h)
+    receipt = (
+        ",".join(cohort.RECEIPT_HEADER)
+        + "\n"
+        + "".join(f"{c.tag},{c.split},{'a' * 64},{'b' * 64}\n" for c in clips)
+    ).encode("ascii")
+    key = "e" * 64
+    meta = {
+        "freeze_sha256": key,
+        "panel_sha256": cohort.digest(receipt),
+        "cases_sha256": cohort.digest(raw),
+        "reliability_sha256": cohort.digest(table),
+        "max_error": 1e-14,
+        "batch": 8,
+        "backend": "cuda",
+    }
+    for name, data in (
+        ("run.json", scores.encode(meta)),
+        ("cases.csv", raw),
+        ("summary.json", scores.encode(report)),
+        ("reliability.csv", table),
+    ):
+        (tmp_path / name).write_bytes(data)
+    audit.verify(clips, tmp_path, receipt, key)
+    with pytest.raises(ValueError, match="inputs"):
+        audit.verify(clips, tmp_path, receipt, "d" * 64)
+    report["gaps"]["8"]["context-vs-raw"]["peak"]["skill_pct"] += 1
+    (tmp_path / "summary.json").write_bytes(scores.encode(report))
+    with pytest.raises(ValueError, match="mismatch"):
+        audit.verify(clips, tmp_path, receipt, key)
