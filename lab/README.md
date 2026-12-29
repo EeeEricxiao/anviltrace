@@ -17,7 +17,7 @@ The **Method** tab explains the assumptions. A cell inspection displays three so
 
 ## Explore peak calibration
 
-1. Open [the peak explorer](https://EeeEricxiao.github.io/anviltrace/?lang=en#peak). With a historical clip, pick a cell and compare the original probability curve with the history-dependent rule. Switch to the manual setting, adjust the multiplier and inspect a few sampled paths. Changing the random draw affects the illustrations only. The curves come from an exact recursion. The multiplier applies to whole paths whose highest category reaches the target. It does not directly multiply displayed probabilities.
+1. Open [the peak explorer](https://EeeEricxiao.github.io/anviltrace/?lang=en#peak). With a historical clip, pick a cell and compare the original probability curve with the history-dependent rule. Switch to the manual setting, adjust the multiplier and inspect a few sampled paths. Changing the random draw affects the illustrations only. The curves come from an exact recursion. The multiplier changes the odds of reaching 219 by +60 minutes, even when you display a lower threshold. It applies to complete paths before normalization.
 2. Open [the follow-up results](https://EeeEricxiao.github.io/anviltrace/?lang=en#peak-study). Compare the primary January–April estimate with the later panels. Change the block gap from 8 to 16 hours to see how grouping changes uncertainty. In [May–August at level 219](https://EeeEricxiao.github.io/anviltrace/?lang=en&period=may-aug&score=level&target=219&bin=context&expanded=1#peak-study), inspect the forecast and observed rates within each bin. The study tab reads saved aggregates. These 1,834 clips differ from the ten interactive illustrations.
 3. Read [how the rule was fitted](../study/peak/README.md) and [where it fails](../docs/peak-results.md). The original forecast remains the default. A research adjustment in the peak view leaves the main map exports unchanged.
 
@@ -83,3 +83,15 @@ python -m lab.browser_check scratch/demo --engine chromium firefox webkit
 ```
 
 The browser suite checks malformed inputs, corrupted assets and retries, rapid changes, URLs, keyboard navigation, English and Chinese, local uploads, downloads, and forecasts reconstructed from the selected study illustrations. The split-site tests use a temporary server bound to loopback.
+
+### Replay the peak evaluation
+
+After the [three evaluation caches](../study/peak/README.md#regenerate-forecasts) are available, set `DATA` to their shared root. Use the same site build for every panel. Run the example for `jan-apr`, `may-aug` and `sep`, substituting each name in the first two commands. Then run the last command once.
+
+```sh
+mkdir -p scratch/replay/jan-apr
+node lab/peak-replay.mjs "$DATA" scratch/demo/site jan-apr scratch/replay/jan-apr/web.json
+python -m study.peak.web --folder scratch/replay
+```
+
+The Node program checks the compiled engine, weights, coefficients and every input clip. It computes terminal maps using the browser's `prepare` and `surface` functions, then independently reads future peak channels to score the results. A record holds 36 maximum absolute differences across issues and one row per clip with three peak scores. The NumPy reader checks the clip order, code and data digests, error bounds and paired intervals. [Measured differences](../docs/performance.md#all-5502-follow-up-issues)

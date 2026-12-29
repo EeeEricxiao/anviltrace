@@ -25,9 +25,10 @@ python -m study.peak.lock
 python -m study.peak.audit
 python -m study.peak.support
 python -m study.peak.readout
+python -m study.peak.web
 ```
 
-The audit reads ordered issue scores. It reconstructs clip losses, all comparison intervals and leave-one-block-out ranges. It checks the pairing keys, model selection rule, convergence, score bounds, calibration bin totals at every level including 219 and benchmark timings. A second bootstrap implementation uses adjacent gaps between sorted centers and directly indexes sampled block totals. The support diagnostic enumerates all 2,048 refresh patterns for one observed failure. The readout checks both languages against the same records. The tables alone cannot reconstruct the network forecasts.
+The audit reads ordered issue scores. It reconstructs clip losses, all comparison intervals and leave-one-block-out ranges. It checks the pairing keys, model selection rule, convergence, score bounds, calibration bin totals at every level including 219 and benchmark timings. A second bootstrap implementation uses adjacent gaps between sorted centers and directly indexes sampled block totals. The support diagnostic enumerates all 2,048 refresh patterns for one observed failure. The readout checks both languages against the same records. The [full browser replay](../../lab/README.md#replay-the-peak-evaluation) adds a third inference path. Its per-clip scores let you reconstruct both interval widths. The saved tables alone cannot reconstruct the network forecasts.
 
 ### Regenerate forecasts
 

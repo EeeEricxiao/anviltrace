@@ -108,3 +108,15 @@ python -m study.peak.benchmark --output scratch/posterior.json
 ```sh
 python -m lab.peak_parity scratch/demo/site/engine.wasm scratch/demo/site/network.avm scratch/clips
 ```
+
+### All 5,502 follow-up issues
+
+The separate [Node replay](../lab/peak-replay.mjs) fed only past scans to the released WebAssembly network and JavaScript peak maps. It then scored the next hour from the two-channel pooled cache. All 33,012 observed hit counts matched the CUDA records. For each issue we compared the mean probability and Brier score at six thresholds under three rules, giving 198,072 pairs. Each comparison is a grid average. The complete pass covers terminal probabilities. Early leads and run distributions are checked in the smaller test above.
+
+| Period in 2019 | Issues | Largest issue discrepancy | Largest peak score discrepancy per clip | History fit error reduction |
+| --- | ---: | ---: | ---: | ---: |
+| [Jan–Apr](../study/peak/records/jan-apr/web.json) | 3,459 | 1.44 × 10⁻⁷ | 4.33 × 10⁻⁹ | +0.586058% |
+| [May–Aug](../study/peak/records/may-aug/web.json) | 1,155 | 1.15 × 10⁻⁷ | 8.02 × 10⁻⁹ | −0.214392% |
+| [Sep](../study/peak/records/sep/web.json) | 888 | 1.07 × 10⁻⁷ | 6.65 × 10⁻⁹ | −0.399907% |
+
+Values in the two discrepancy columns are rounded up. Rebuilding the paired intervals from the browser's per-clip scores changed the estimates and endpoints by less than 0.00000053 percentage points for both block widths. The browser also reported one zero-probability observation at the same September issue. Use `python -m study.peak.web` to verify the recorded bounds and reconstruct the intervals, or [repeat the inference](../lab/README.md#replay-the-peak-evaluation). These runs used Node with the same modules loaded by the web page.

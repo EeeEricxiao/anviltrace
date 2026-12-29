@@ -38,6 +38,7 @@ jobs:
           python -m study.peak.audit
           python -m study.peak.support
           python -m study.peak.readout
+          python -m study.peak.web
 
   package:
     name: Build and verify source and wheel distributions
@@ -158,6 +159,7 @@ jobs:
           node lab/links.test.mjs
           node lab/peak.test.mjs
           node lab/peak-stats.test.mjs
+          node lab/peak-replay.test.mjs
           node lab/codec.test.mjs
           node lab/replay.test.mjs
           npx --yes prettier@3.6.2 --check lab/*.js lab/*.mjs lab/*.css
