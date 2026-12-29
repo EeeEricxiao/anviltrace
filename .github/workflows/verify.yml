@@ -35,6 +35,9 @@ jobs:
           python -m pip install numpy==2.4.6
           python -m study.audit
           python -m study.readout
+          python -m study.peak.audit
+          python -m study.peak.support
+          python -m study.peak.readout
 
   package:
     name: Build and verify source and wheel distributions
@@ -106,8 +109,10 @@ jobs:
           ruff check .
           ruff format --check .
           anviltrace --json
+          anviltrace --peak-fit context --json
           python examples/one_cell.py
           python examples/rank_policies.py
+          python examples/tilted_paths.py
           python -m pytest -q -rs
 
   lab:
@@ -143,6 +148,7 @@ jobs:
           python -m lab.build scratch/engine.wasm scratch/clips dist
           python -m study.deployment scratch/clips
           python -m lab.parity dist/site/engine.wasm dist/site/network.avm --examples scratch/clips
+          python -m lab.peak_parity dist/site/engine.wasm dist/site/network.avm scratch/clips
           node lab/check.mjs dist/site/engine.wasm dist/site/network.avm src/anviltrace/assets/S770190.avh
           node lab/duration.test.mjs dist/site/engine.wasm dist/site/network.avm src/anviltrace/assets/S770190.avh
           git archive --format=zip --output=scratch/previous.zip c58b067d7782a66db984954ceb381e45c0dfbe99 lab/engine.c lab/compile.py
@@ -150,6 +156,8 @@ jobs:
           python scratch/previous/lab/compile.py scratch/previous.wasm --zig "$zig"
           node lab/benchmark.mjs dist/site scratch/clips scratch/paired.json scratch/previous.wasm
           node lab/links.test.mjs
+          node lab/peak.test.mjs
+          node lab/peak-stats.test.mjs
           node lab/codec.test.mjs
           node lab/replay.test.mjs
           npx --yes prettier@3.6.2 --check lab/*.js lab/*.mjs lab/*.css

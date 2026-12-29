@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 464" width="1160" height="464" role="img" aria-labelledby="heading desc">
+<title id="heading">2019 年三个时段的一小时峰值误差</title>
+<desc id="desc">历史状态修正与原模型比较。正值表示历史状态修正的误差更低。 1 至 4 月 +0.586 [+0.422, +0.736]% · 5 至 8 月 −0.214 [−0.403, −0.010]% · 9 月 −0.400 [−0.822, +0.128]%</desc>
+<rect width="1160" height="464" rx="18" fill="#f7fafa"/>
+<g font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="32" y="45" text-anchor="start" fill="#102b37" font-size="28" font-weight="700">2019 年三个时段的一小时峰值误差</text>
+<text x="32" y="77" text-anchor="start" fill="#506672" font-size="18" font-weight="400">历史状态修正与原模型比较。正值表示历史状态修正的误差更低。</text>
+<path d="M32 98 L1128 98" fill="none" stroke="#cedcde" stroke-width="1"/>
+<text x="32" y="133" text-anchor="start" fill="#102b37" font-size="19" font-weight="650">相对降幅及 95% 区间</text>
+<text x="578" y="133" text-anchor="start" fill="#102b37" font-size="19" font-weight="650">各 VIL 阈值对相对降幅的贡献 · 百分点</text>
+<text x="170" y="169" text-anchor="middle" fill="#506672" font-size="15" font-weight="500">−1%</text>
+<text x="315" y="169" text-anchor="middle" fill="#506672" font-size="15" font-weight="500">0</text>
+<text x="460" y="169" text-anchor="middle" fill="#506672" font-size="15" font-weight="500">+1%</text>
+<text x="620" y="169" text-anchor="middle" fill="#506672" font-size="16" font-weight="600">≥ 16</text>
+<text x="713" y="169" text-anchor="middle" fill="#506672" font-size="16" font-weight="600">≥ 74</text>
+<text x="806" y="169" text-anchor="middle" fill="#506672" font-size="16" font-weight="600">≥ 133</text>
+<text x="899" y="169" text-anchor="middle" fill="#506672" font-size="16" font-weight="600">≥ 160</text>
+<text x="992" y="169" text-anchor="middle" fill="#506672" font-size="16" font-weight="600">≥ 181</text>
+<text x="1085" y="169" text-anchor="middle" fill="#506672" font-size="16" font-weight="600">≥ 219</text>
+<text x="32" y="209" text-anchor="start" fill="#102b37" font-size="19" font-weight="650">1 至 4 月</text>
+<text x="32" y="232" text-anchor="start" fill="#506672" font-size="15" font-weight="400">1,153 个片段</text>
+<path d="M170 213 L460 213" fill="none" stroke="#d8e2e4" stroke-width="2"/>
+<path d="M315 188 L315 238" fill="none" stroke="#879a9e" stroke-width="1.2"/>
+<path d="M376.167 213 L421.668 213" fill="none" stroke="#006d5e" stroke-width="4"/>
+<path d="M376.167 205 L376.167 221" fill="none" stroke="#006d5e" stroke-width="2"/>
+<path d="M421.668 205 L421.668 221" fill="none" stroke="#006d5e" stroke-width="2"/>
+<circle cx="399.978" cy="213" r="7" fill="#006d5e" stroke="#fff" stroke-width="2"/>
+<text x="554" y="219" text-anchor="end" fill="#006d5e" font-size="19" font-weight="680">+0.586%</text>
+<rect x="578" y="187" width="84" height="56" rx="7" fill="#d6eee7"/>
+<text x="620" y="211" text-anchor="middle" fill="#006d5e" font-size="17" font-weight="650">+0.231</text>
+<path d="M620 218 L620 234" fill="none" stroke="#728c8e" stroke-width="1"/>
+<path d="M620 226 L654.486 226" fill="none" stroke="#006d5e" stroke-width="6"/>
+<rect x="671" y="187" width="84" height="56" rx="7" fill="#d6eee7"/>
+<text x="713" y="211" text-anchor="middle" fill="#006d5e" font-size="17" font-weight="650">+0.197</text>
+<path d="M713 218 L713 234" fill="none" stroke="#728c8e" stroke-width="1"/>
+<path d="M713 226 L742.291 226" fill="none" stroke="#006d5e" stroke-width="6"/>
+<rect x="764" y="187" width="84" height="56" rx="7" fill="#d6eee7"/>
+<text x="806" y="211" text-anchor="middle" fill="#006d5e" font-size="17" font-weight="650">+0.075</text>
+<path d="M806 218 L806 234" fill="none" stroke="#728c8e" stroke-width="1"/>
+<path d="M806 226 L817.149 226" fill="none" stroke="#006d5e" stroke-width="6"/>
+<rect x="857" y="187" width="84" height="56" rx="7" fill="#d6eee7"/>
+<text x="899" y="211" text-anchor="middle" fill="#006d5e" font-size="17" font-weight="650">+0.037</text>
+<path d="M899 218 L899 234" fill="none" stroke="#728c8e" stroke-width="1"/>
+<path d="M899 226 L904.508 226" fill="none" stroke="#006d5e" stroke-width="6"/>
+<rect x="950" y="187" width="84" height="56" rx="7" fill="#d6eee7"/>
+<text x="992" y="211" text-anchor="middle" fill="#006d5e" font-size="17" font-weight="650">+0.045</text>
+<path d="M992 218 L992 234" fill="none" stroke="#728c8e" stroke-width="1"/>
+<path d="M992 226 L998.711 226" fill="none" stroke="#006d5e" stroke-width="6"/>
+<rect x="1043" y="187" width="84" height="56" rx="7" fill="#d6eee7"/>
+<text x="1085" y="211" text-anchor="middle" fill="#006d5e" font-size="17" font-weight="650">+0.001</text>
+<path d="M1085 218 L1085 234" fill="none" stroke="#728c8e" stroke-width="1"/>
+<path d="M1085 226 L1085.178 226" fill="none" stroke="#006d5e" stroke-width="6"/>
+<text x="32" y="284" text-anchor="start" fill="#102b37" font-size="19" font-weight="650">5 至 8 月</text>
+<text x="32" y="307" text-anchor="start" fill="#506672" font-size="15" font-weight="400">385 个片段</text>
+<path d="M170 288 L460 288" fill="none" stroke="#d8e2e4" stroke-width="2"/>
+<path d="M315 263 L315 313" fill="none" stroke="#879a9e" stroke-width="1.2"/>
+<path d="M256.624 288 L313.481 288" fill="none" stroke="#a53819" stroke-width="4"/>
+<path d="M256.624 280 L256.624 296" fill="none" stroke="#a53819" stroke-width="2"/>
+<path d="M313.481 280 L313.481 296" fill="none" stroke="#a53819" stroke-width="2"/>
+<circle cx="283.913" cy="288" r="7" fill="#a53819" stroke="#fff" stroke-width="2"/>
+<text x="554" y="294" text-anchor="end" fill="#a53819" font-size="19" font-weight="680">−0.214%</text>
+<rect x="578" y="262" width="84" height="56" rx="7" fill="#d6eee7"/>
+<text x="620" y="286" text-anchor="middle" fill="#006d5e" font-size="17" font-weight="650">+0.018</text>
+<path d="M620 293 L620 309" fill="none" stroke="#728c8e" stroke-width="1"/>
+<path d="M620 301 L622.637 301" fill="none" stroke="#006d5e" stroke-width="6"/>
+<rect x="671" y="262" width="84" height="56" rx="7" fill="#d6eee7"/>
+<text x="713" y="286" text-anchor="middle" fill="#006d5e" font-size="17" font-weight="650">+0.022</text>
+<path d="M713 293 L713 309" fill="none" stroke="#728c8e" stroke-width="1"/>
+<path d="M713 301 L716.232 301" fill="none" stroke="#006d5e" stroke-width="6"/>
+<rect x="764" y="262" width="84" height="56" rx="7" fill="#f7e6dc"/>
+<text x="806" y="286" text-anchor="middle" fill="#a53819" font-size="17" font-weight="650">−0.063</text>
+<path d="M806 293 L806 309" fill="none" stroke="#728c8e" stroke-width="1"/>
+<path d="M806 301 L796.578 301" fill="none" stroke="#a53819" stroke-width="6"/>
+<rect x="857" y="262" width="84" height="56" rx="7" fill="#f7e6dc"/>
+<text x="899" y="286" text-anchor="middle" fill="#a53819" font-size="17" font-weight="650">−0.038</text>
+<path d="M899 293 L899 309" fill="none" stroke="#728c8e" stroke-width="1"/>
+<path d="M899 301 L893.391 301" fill="none" stroke="#a53819" stroke-width="6"/>
+<rect x="950" y="262" width="84" height="56" rx="7" fill="#d6eee7"/>
+<text x="992" y="286" text-anchor="middle" fill="#006d5e" font-size="17" font-weight="650">+0.001</text>
+<path d="M992 293 L992 309" fill="none" stroke="#728c8e" stroke-width="1"/>
+<path d="M992 301 L992.125 301" fill="none" stroke="#006d5e" stroke-width="6"/>
+<rect x="1043" y="262" width="84" height="56" rx="7" fill="#f7e6dc"/>
+<text x="1085" y="286" text-anchor="middle" fill="#a53819" font-size="17" font-weight="650">−0.154</text>
+<path d="M1085 293 L1085 309" fill="none" stroke="#728c8e" stroke-width="1"/>
+<path d="M1085 301 L1062.093 301" fill="none" stroke="#a53819" stroke-width="6"/>
+<text x="32" y="359" text-anchor="start" fill="#102b37" font-size="19" font-weight="650">9 月</text>
+<text x="32" y="382" text-anchor="start" fill="#506672" font-size="15" font-weight="400">296 个片段</text>
+<path d="M170 363 L460 363" fill="none" stroke="#d8e2e4" stroke-width="2"/>
+<path d="M315 338 L315 388" fill="none" stroke="#879a9e" stroke-width="1.2"/>
+<path d="M195.777 363 L333.501 363" fill="none" stroke="#506672" stroke-width="4"/>
+<path d="M195.777 355 L195.777 371" fill="none" stroke="#506672" stroke-width="2"/>
+<path d="M333.501 355 L333.501 371" fill="none" stroke="#506672" stroke-width="2"/>
+<circle cx="257.013" cy="363" r="7" fill="#506672" stroke="#fff" stroke-width="2"/>
+<text x="554" y="369" text-anchor="end" fill="#506672" font-size="19" font-weight="680">−0.400%</text>
+<rect x="578" y="337" width="84" height="56" rx="7" fill="#f7e6dc"/>
+<text x="620" y="361" text-anchor="middle" fill="#a53819" font-size="17" font-weight="650">−0.074</text>
+<path d="M620 368 L620 384" fill="none" stroke="#728c8e" stroke-width="1"/>
+<path d="M620 376 L608.971 376" fill="none" stroke="#a53819" stroke-width="6"/>
+<rect x="671" y="337" width="84" height="56" rx="7" fill="#d6eee7"/>
+<text x="713" y="361" text-anchor="middle" fill="#006d5e" font-size="17" font-weight="650">+0.043</text>
+<path d="M713 368 L713 384" fill="none" stroke="#728c8e" stroke-width="1"/>
+<path d="M713 376 L719.386 376" fill="none" stroke="#006d5e" stroke-width="6"/>
+<rect x="764" y="337" width="84" height="56" rx="7" fill="#f7e6dc"/>
+<text x="806" y="361" text-anchor="middle" fill="#a53819" font-size="17" font-weight="650">−0.062</text>
+<path d="M806 368 L806 384" fill="none" stroke="#728c8e" stroke-width="1"/>
+<path d="M806 376 L796.72 376" fill="none" stroke="#a53819" stroke-width="6"/>
+<rect x="857" y="337" width="84" height="56" rx="7" fill="#f7e6dc"/>
+<text x="899" y="361" text-anchor="middle" fill="#a53819" font-size="17" font-weight="650">−0.093</text>
+<path d="M899 368 L899 384" fill="none" stroke="#728c8e" stroke-width="1"/>
+<path d="M899 376 L885.121 376" fill="none" stroke="#a53819" stroke-width="6"/>
+<rect x="950" y="337" width="84" height="56" rx="7" fill="#f7e6dc"/>
+<text x="992" y="361" text-anchor="middle" fill="#a53819" font-size="17" font-weight="650">−0.001</text>
+<path d="M992 368 L992 384" fill="none" stroke="#728c8e" stroke-width="1"/>
+<path d="M992 376 L991.861 376" fill="none" stroke="#a53819" stroke-width="6"/>
+<rect x="1043" y="337" width="84" height="56" rx="7" fill="#f7e6dc"/>
+<text x="1085" y="361" text-anchor="middle" fill="#a53819" font-size="17" font-weight="650">−0.212</text>
+<path d="M1085 368 L1085 384" fill="none" stroke="#728c8e" stroke-width="1"/>
+<path d="M1085 376 L1053.355 376" fill="none" stroke="#a53819" stroke-width="6"/>
+<path d="M32 400 L1128 400" fill="none" stroke="#cedcde" stroke-width="1"/>
+<text x="32" y="435" text-anchor="start" fill="#506672" font-size="16" font-weight="400">按 8 小时时间块配对重采样。每行六项贡献在舍入前合计为该时段的相对降幅。仅 1 至 4 月为主评测。</text>
+</g></svg>
