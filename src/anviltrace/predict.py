@@ -14,6 +14,7 @@ import torch
 from torch import Tensor
 
 from .arrival import arrival, first_mass
+from .catalog import BY_DIGEST, PRIMARY
 from .formats import CUTS, HISTORY, SIDE, STEPS, TILE, check_input, pool
 from .spells import count_pmf, streak_cdf
 from .weights import LIMIT, restore
@@ -101,6 +102,12 @@ class Prediction:
     model_sha256: str
     input_sha256: str
 
+    @property
+    def name(self):
+        """Study identity based on the archive bytes, independent of the file name."""
+        profile = BY_DIGEST.get(self.model_sha256)
+        return profile.name if profile is not None else "custom"
+
     def arrays(self):
         """Plain arrays suitable for np.savez. No pickled object arrays."""
         return {
@@ -161,13 +168,24 @@ class Predictor:
         if kernel not in ("torch", "cuda") or (kernel == "cuda" and self.device.type != "cuda"):
             raise ValueError("select torch, or cuda on a CUDA device")
         self.kernel = kernel
-        self.model = restore(raw).to(self.device)
+        profile = BY_DIGEST.get(self.sha256)
+        if weights is None and (profile is None or profile.name != PRIMARY):
+            raise ValueError("primary weights differ from study catalog")
+        self.name = profile.name if profile else "custom"
+        self.retention = profile.retention if profile else None
+        self.model = restore(raw, transport=profile.transport if profile else True).to(self.device)
 
     @torch.inference_mode()
     def __call__(self, history):
         values = prepare(history).copy(order="C")
         x = torch.from_numpy(values).unsqueeze(0).to(self.device)
         r = self.model(x, backend=self.kernel)
+        if self.retention is not None:
+            # The instant ablation has no gradient to the rank head. Use the
+            # validation-selected constant for both the grid and cell queries.
+            keep = torch.full_like(r.keep, self.retention)
+            cdf = arrival(r.point, keep, backend=self.kernel, validate=False)
+            r = r._replace(keep=keep, cdf=cdf)
         tensors = {
             key: getattr(r, key)[0].contiguous().cpu()
             for key in ("point", "cdf", "keep", "offset", "weights")

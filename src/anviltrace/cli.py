@@ -10,6 +10,8 @@ import numpy as np
 import torch
 
 from . import __version__
+from .catalog import PRIMARY, PROFILES
+from .ensemble import MixturePrediction, load_study
 from .formats import CUTS, STEPS
 from .predict import Predictor, example, manifest, read_history
 
@@ -44,6 +46,13 @@ def main(args=None):
     parser.add_argument(
         "--length", type=int, default=3, help="consecutive scans for run-by probability"
     )
+    parser.add_argument(
+        "--model",
+        choices=(*sorted(PROFILES), "mixture"),
+        default=PRIMARY,
+        help="choose a verified study fit or average all three main distributions",
+    )
+    parser.add_argument("--models", type=Path, help="folder containing extracted study weights")
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     parser.add_argument(
         "--kernel",
@@ -62,6 +71,8 @@ def main(args=None):
     )
     a = parser.parse_args(args)
     try:
+        if a.models is None and a.model != PRIMARY:
+            parser.error("select a local --models folder for additional fits")
         if a.export_example:
             if a.history or a.output or a.export_example.suffix.lower() != ".avh":
                 parser.error("use --export-example FILE.avh alone")
@@ -76,11 +87,18 @@ def main(args=None):
         if a.device == "cpu":
             torch.set_num_threads(min(4, torch.get_num_threads()))
         x = example() if a.history is None else read_history(a.history)
-        forecast = Predictor(device=a.device, kernel=a.kernel)(x)
-        result = forecast.cell(*a.cell, level=a.level, length=a.length)
-        result.update(
-            {"model_sha256": forecast.model_sha256, "input_sha256": forecast.input_sha256}
+        engine = (
+            Predictor(device=a.device, kernel=a.kernel)
+            if a.models is None
+            else load_study(a.models, a.model, device=a.device, kernel=a.kernel)
         )
+        forecast = engine(x)
+        result = forecast.cell(*a.cell, level=a.level, length=a.length)
+        result.update({"model": forecast.name, "input_sha256": forecast.input_sha256})
+        if isinstance(forecast, MixturePrediction):
+            result["member_sha256"] = list(forecast.member_sha256)
+        else:
+            result["model_sha256"] = forecast.model_sha256
         if a.history is None:
             result.update({"event": manifest()["event"], "issue_utc": manifest()["issue_utc"]})
         if a.output:
@@ -90,6 +108,7 @@ def main(args=None):
             print(json.dumps(result, indent=2, allow_nan=False))
         else:
             print("Historical research only. Not an alert.")
+            print("Model", forecast.name)
             if a.history is None:
                 print(f"SEVIR {result['event']}   {result['issue_utc']} UTC")
             summarize(result)
