@@ -230,5 +230,25 @@ def main():
     describe(clips)
 
 
+RECEIPT_HEADER = ("tag", "split", "hwc_sha256", "pool_sha256")
+
+
+def checked_receipt(row, c):
+    if (
+        len(row) != 4
+        or row[:2] != [c.tag, c.split]
+        or not all(re.fullmatch(r"[0-9a-f]{64}", v) for v in row[2:])
+    ):
+        raise ValueError("wrong clip or digest in inventory")
+    return row[2], row[3]
+
+
+def receipts(raw, clips):
+    rows = csv.reader(io.StringIO(raw.decode("ascii")))
+    if tuple(next(rows, ())) != RECEIPT_HEADER:
+        raise ValueError("wrong receipt header")
+    return {c.tag: checked_receipt(row, c) for row, c in zip(rows, clips, strict=True)}
+
+
 if __name__ == "__main__":
     main()

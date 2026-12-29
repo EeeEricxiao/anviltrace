@@ -6,7 +6,7 @@ import argparse
 import csv
 import http.client
 import io
-import re
+import json
 import shutil
 import time
 import urllib.error
@@ -19,13 +19,12 @@ import numpy as np
 from anviltrace import source
 from anviltrace.formats import FEATURES, FRAMES, SIDE, pool
 
-from .cohort import ARCHIVES, RECORDS, SPLITS, digest, inventory
+from .cohort import ARCHIVES, PRIOR, RECEIPT_HEADER, RECORDS, SPLITS, digest, inventory, receipts
 
 SHARDS = tuple(source.Shard(*meta, "RANDOMEVENTS") for meta in ARCHIVES)
 PANELS = {"development": SPLITS[:2], **{s: (s,) for s in SPLITS[2:]}}
 PER_GROUP = 4
 RETRY = {408, 429, 500, 502, 503, 504}
-HEADER = ("tag", "split", "hwc_sha256", "pool_sha256")
 SHAPE = (FRAMES, FEATURES, SIDE, SIDE)
 
 
@@ -114,23 +113,6 @@ def ensure_metadata(root, shard, ids, live):
     print(shard.label, "HDF5 layout and all IDs verified", digest(head + tail), flush=True)
 
 
-def checked_receipt(row, c):
-    if (
-        len(row) != 4
-        or row[:2] != [c.tag, c.split]
-        or not all(re.fullmatch(r"[0-9a-f]{64}", v) for v in row[2:])
-    ):
-        raise ValueError("wrong clip or digest in inventory")
-    return row[2], row[3]
-
-
-def receipts(raw, clips):
-    rows = csv.reader(io.StringIO(raw.decode("ascii")))
-    if tuple(next(rows, ())) != HEADER:
-        raise ValueError("wrong receipt header")
-    return {c.tag: checked_receipt(row, c) for row, c in zip(rows, clips, strict=True)}
-
-
 def restore(root, cache, shard, clips, live, workers, expected):
     pending = [c.index for c in clips if not source.record(cache, shard, c.index).exists()]
     if pending and not live:
@@ -176,7 +158,9 @@ def restore(root, cache, shard, clips, live, workers, expected):
                 print(
                     shard.label, f"{done}/{len(pending)} new rows", f"{rate:.2f} MB/s", flush=True
                 )
-        return (",".join(HEADER) + "\n" + "".join(executor.map(process, clips))).encode("ascii")
+        return (",".join(RECEIPT_HEADER) + "\n" + "".join(executor.map(process, clips))).encode(
+            "ascii"
+        )
 
 
 def paths(root, panel):
@@ -184,9 +168,33 @@ def paths(root, panel):
     return RECORDS / name, root / "receipts" / name
 
 
+def compare_legacy(legacy, clips, content):
+    """Authenticate reused rows against the full archive receipt from v0.1.0."""
+    obj = source.TRANSFER
+    archive = json.loads((PRIOR / "archives.json").read_bytes())[obj.key]
+    rows = (legacy / obj.label / "rows.csv").read_bytes()
+    if digest(rows) != archive["rows_sha256"]:
+        raise ValueError("legacy inventory changed")
+    old = list(csv.DictReader(io.StringIO(rows.decode("ascii"))))
+    selected = receipts(content, clips)
+    for c in clips:
+        r = old[c.index]
+        if (
+            r["id"] != c.name
+            or int(r["index"]) != c.index
+            or r["missing"] != "0"
+            or r["hwc_sha256"] != selected[c.tag][0]
+        ):
+            raise ValueError("September observation differs from original archive")
+
+
 def obtain(action, root, panel, workers, legacy=None):
     if action not in {"inspect", "fetch", "verify"} or panel not in PANELS:
         raise ValueError("unknown archive operation or panel")
+    if panel != "development":
+        from . import lock
+
+        lock.check()
     all_rows = inventory()
     clips = [c for c in all_rows if c.split in PANELS[panel]]
     archive = clips[0].archive
@@ -208,6 +216,8 @@ def obtain(action, root, panel, workers, legacy=None):
     public, local = paths(root, panel)
     expected = receipts(public.read_bytes(), clips) if public.is_file() else {}
     content = restore(root, cache, shard, clips, live, workers, expected)
+    if legacy is not None:
+        compare_legacy(legacy, clips, content)
     if expected and public.read_bytes() != content:
         raise ValueError("receipt bytes changed")
     source.write(local, content)
