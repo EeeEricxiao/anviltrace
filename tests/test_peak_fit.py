@@ -155,3 +155,33 @@ def test_gpu_newton_matches_cpu():
     b, _ = solve.fit(random_blocks(), 4, 1e-6)
     a, _ = solve.fit(random_blocks("cuda"), 4, 1e-6)
     torch.testing.assert_close(a.cpu(), b, rtol=1e-9, atol=1e-11)
+
+
+def test_fitting_cannot_request_an_evaluation_panel(tmp_path):
+    from study.peak import fit
+
+    for name in ("jan-apr", "may-aug", "sep", "transfer", "test"):
+        with pytest.raises(ValueError, match="2018 development only"):
+            fit.make_blocks(None, tmp_path, name, None)
+
+
+def test_development_labels_see_only_future_maxima():
+    from types import SimpleNamespace
+
+    from study.peak import fit
+
+    history = torch.zeros(1, 13, 2, 96, 96, dtype=torch.uint8)
+    history[0, -1, 0, 0, 0] = 254
+    forecast = SimpleNamespace(
+        point=torch.full((1, 12, 6, 96, 96), 0.2),
+        keep=torch.zeros(1, 11, 96, 96),
+    )
+    future = torch.zeros(1, 12, 96, 96, dtype=torch.uint8)
+    future[0, 0, 0, 1] = 16
+    future[0, 6, 0, 2] = 132
+    future[0, 11, 0, 3] = 219
+    part = fit.examples(forecast, history, future)
+    assert part.y[:4].tolist() == [0, 1, 2, 6]
+    assert part.x[0, 1] == 1 and part.x[0, 3] == 1
+    assert part.q.shape == (9216, 7)
+    assert part.facts() == (9216, 2)
