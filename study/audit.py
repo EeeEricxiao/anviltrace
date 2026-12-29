@@ -7,6 +7,7 @@ checks. Use the replays to regenerate the underlying forecasts.
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import re
@@ -96,6 +97,37 @@ def reproduction(base, fit, lock):
             and r["steps"] == 12000,
             "refit artifacts " + name,
         )
+
+
+def rescore(base, lock, receipt):
+    """Compare the independent rerun to fixed paths, never paths from the receipt."""
+    require(receipt["freeze"] == lock, "rescore used different frozen inputs")
+    require(set(receipt["panels"]) == set(SPLITS), "rescore panel coverage")
+    files = {
+        "cases.csv",
+        "comparison.csv",
+        "reliability.csv",
+        "surfaces.csv",
+        "summary.json",
+        "duration/issues.csv",
+        "duration/comparison.csv",
+        "duration/summary.json",
+        "duration/thresholds.csv",
+    }
+    for name, n in SPLITS.items():
+        data = receipt["panels"][name]
+        require(data["issues"] == 3 * n, "rescore issue count")
+        require(data["changed"] == [] and set(data["sha256"]) == files, "rescore coverage")
+        for filename in sorted(files):
+            actual = freeze.digest(base / name / filename)
+            require(data["sha256"][filename] == actual, f"rescore digest {name}/{filename}")
+        columns = set()
+        for filename in ("cases.csv", "duration/issues.csv"):
+            with (base / name / filename).open(encoding="ascii", newline="") as f:
+                columns.update(next(csv.reader(f))[5:])
+        delta = data["max_abs_issue_difference"]
+        require(set(delta) == columns and len(columns) == 72, "rescore score columns")
+        require(all(type(v) is float and v == 0.0 for v in delta.values()), "rescore differs")
 
 
 def replay(record, name, model, summary, lock, web):
@@ -226,6 +258,7 @@ def check(base, models=None, root=None, site=None):
     fit = read(base / "fit.json")
     archives(base, fit, root)
     reproduction(base, fit, lock)
+    rescore(base, lock, read(base / "rescore.json"))
     deployment(base, fit, lock)
     benchmark(read(base / "benchmark.json"), fit["runtime"])
     exports = set()
@@ -252,7 +285,9 @@ def check(base, models=None, root=None, site=None):
             (freeze.digest(site / "engine.wasm"), freeze.digest(site / "network.avm")) in exports,
             "site differs from the replay runtime",
         )
-    print("Checked 9 repeated fits, 3 evaluation panels, 6 held-out cases and deployment receipts")
+    print(
+        "Checked 9 repeated fits, 27 regenerated files, 3 panels, 6 held-out cases and deployment receipts"
+    )
 
 
 def main():

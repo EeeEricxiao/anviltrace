@@ -21,7 +21,7 @@ The audit reconstructs the chronological groups, checks every paired comparison 
 | Which records were excluded? | [All storm rows](records/events.csv), [all rows of the later random archive](records/transfer.csv) |
 | How did the runs evolve? | [Loss curves](records/curves.csv), including a fixed 128-event monitor |
 | Which issue, method and threshold contributed? | [Validation](records/validation), [storm test](records/test), [transfer](records/transfer) |
-| Can I inspect the runs without the GPU? | [Repeated fits](records/reproduction.json), [timing samples](records/benchmark.json), [installed API check](records/deployment.json) |
+| Can I inspect the runs without the GPU? | [Repeated fits](records/reproduction.json), [exact rerun](records/rescore.json), [timing samples](records/benchmark.json), [installed API check](records/deployment.json) |
 
 Each split has five core files. `cases.csv` has one row per issue and one column per score. `comparison.csv` contains event-level contrasts at both cluster widths. `surfaces.csv` gives totals for all cells and for cells below threshold at issue. `reliability.csv` contains probability-bin totals. `summary.json` ties the files to their input hashes. Supplementary tables live under `duration/`. The `cpu.json` and `web.json` receipts compare separate inference and scoring paths with the recorded issue scores.
 
@@ -95,7 +95,9 @@ The last two commands reconstruct every source object byte for byte and compare 
 python -m study.rescore scratch/data scratch/models scratch/redo
 ```
 
-This writes fresh scores to a separate tree, recomputes the paired comparisons and reports the maximum discrepancy for every score column. For a shorter run add `--split validation`. Use `--cpu --batch 2 --core-only` to replay the core study without CUDA. The pure tensor count recurrence is expensive for full CPU panels. The optional `--exact` flag fails on any changed output file, including runtime metadata. Small numerical differences from hardware, math libraries or optical flow can move samples between bins. Investigate those differences before comparing independently generated tables.
+The [exact rerun](records/rescore.json) used `--exact` with the fresh refit directory, the original machine and the original default batch size. Its nine files for each of the three panels match byte for byte, including the supplementary duration analysis. The 72 score columns have zero discrepancy at the recorded precision across 9,453 issues. The supplement uses the bundled single-model weights, verified identical to the refit. This checks repeatability on one setup. The CPU and browser replays test separate inference paths.
+
+This command writes fresh scores to a separate tree, recomputes the paired comparisons and reports the maximum discrepancy for every score column. For a shorter run add `--split validation`. Use `--cpu --batch 2 --core-only` to replay the core study without CUDA. The pure tensor count recurrence is expensive for full CPU panels. The optional `--exact` flag fails on any changed output file, including runtime metadata. Small numerical differences from hardware, math libraries or optical flow can move samples between bins. Investigate those differences before comparing independently generated tables.
 
 For an additional check of the primary comparison, the CPU runner loads one native history at a time through the installed package. It independently pools the observations with strided reductions, constructs targets using a logical OR scan and scores the first hit using explicit classes. It shares the fitted networks, raw-record decoder and optical-flow control with the original evaluation.
 

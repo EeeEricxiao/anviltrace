@@ -37,3 +37,31 @@ def test_replay_keys_population_and_reported_error_bounds(web):
     del values[f"first/{PRIMARY}"]
     with pytest.raises(ValueError, match="missing"):
         check()
+
+
+@pytest.mark.parametrize(
+    ("field", "action", "message"),
+    [
+        ("issues", lambda x: x - 1, "issue count"),
+        ("changed", lambda _: ["cases.csv"], "coverage"),
+        ("sha256", lambda x: {**x, "comparison.csv": "0" * 64}, "rescore digest"),
+        (
+            "max_abs_issue_difference",
+            lambda x: {k: v for k, v in x.items() if k != "time/shared"},
+            "score columns",
+        ),
+        (
+            "max_abs_issue_difference",
+            lambda x: {**x, "first/independent": 1e-12},
+            "rescore differs",
+        ),
+    ],
+)
+def test_exact_rescore_covers_all_endpoints_and_summaries(field, action, message):
+    receipt = read(freeze.RECORDS / "rescore.json")
+    lock = freeze.check()
+    audit.rescore(freeze.RECORDS, lock, receipt)
+    panel = receipt["panels"]["transfer"]
+    panel[field] = action(panel[field])
+    with pytest.raises(ValueError, match=message):
+        audit.rescore(freeze.RECORDS, lock, receipt)
