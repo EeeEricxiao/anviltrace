@@ -166,3 +166,29 @@ def test_round_trip_and_offline_resume(monkeypatch, tmp_path):
     checks[clips[0].tag] = ("0" * 64, "1" * 64)
     with pytest.raises(ValueError, match="source digest"):
         obtain.restore(*args, False, 1, checks)
+
+
+def test_failed_large_range_restarts_in_smaller_version_checked_pieces(monkeypatch):
+    shard = obtain.SHARDS[1]
+    called = []
+
+    def get(req, timeout):
+        assert req.get_header("If-match") == f'"{shard.etag}"'
+        a, end = map(int, req.get_header("Range").removeprefix("bytes=").split("-"))
+        called.append((a, end + 1))
+        body = bytes(range(a, end + 1)) if end + 1 - a <= 4 else b""
+        return Reply(
+            req,
+            shard,
+            body,
+            **{
+                "Content-Range": f"bytes {a}-{end}/{shard.length}",
+                "Content-Length": str(end + 1 - a),
+            },
+        )
+
+    monkeypatch.setattr(obtain, "RETRY_CHUNK", 4)
+    monkeypatch.setattr(obtain.urllib.request, "build_opener", lambda _: SimpleNamespace(open=get))
+    monkeypatch.setattr(obtain.time, "sleep", lambda _: None)
+    assert obtain.fetch(shard, 10, 21) == bytes(range(10, 21))
+    assert called == [(10, 21), (10, 21), (10, 14), (14, 18), (18, 21)]

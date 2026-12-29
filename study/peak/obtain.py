@@ -24,8 +24,13 @@ from .cohort import ARCHIVES, PRIOR, RECEIPT_HEADER, RECORDS, SPLITS, digest, in
 SHARDS = tuple(source.Shard(*meta, "RANDOMEVENTS") for meta in ARCHIVES)
 PANELS = {"development": SPLITS[:2], **{s: (s,) for s in SPLITS[2:]}}
 PER_GROUP = 4
+RETRY_CHUNK = source.RECORD // 2
 RETRY = {408, 429, 500, 502, 503, 504}
 SHAPE = (FRAMES, FEATURES, SIDE, SIDE)
+
+
+class ShortBody(OSError):
+    """A version-matched response ended before its advertised length."""
 
 
 class Direct(urllib.request.HTTPRedirectHandler):
@@ -53,7 +58,7 @@ def read_body(res, req, shard, start, stop, deadline):
             raise TimeoutError("slow archive response")
         block = res.read1(min(1 << 20, stop - start - len(data)))
         if not block:
-            raise OSError("truncated archive response")
+            raise ShortBody("truncated archive response")
         data.extend(block)
     if len(data) != stop - start or res.read(1):
         raise ValueError("extra bytes after requested range")
@@ -84,6 +89,14 @@ def fetch(shard, start, stop):
                 raise
             print(shard.label, start, type(exc).__name__, "retry", i + 1, flush=True)
             time.sleep(min(2**i, 16))
+            retry_small = isinstance(exc, (ShortBody, TimeoutError, http.client.IncompleteRead))
+            if i >= 1 and retry_small and stop - start > RETRY_CHUNK:
+                # Restart a repeatedly interrupted range in at most eight
+                # pieces. Every piece has its own If-Match and byte checks.
+                return b"".join(
+                    fetch(shard, a, min(a + RETRY_CHUNK, stop))
+                    for a in range(start, stop, RETRY_CHUNK)
+                )
     raise RuntimeError("retry budget exhausted")
 
 
