@@ -1762,3 +1762,24 @@ body:has(dialog[open]) {
     font-size: 10px;
   }
 }
+
+#view-link {
+  width: 100%;
+  font: 13px var(--mono);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  padding: 12px;
+  margin-bottom: 15px;
+  background: #f5f8f9;
+}
+#copy-status {
+  font-size: 13px;
+  color: var(--teal-dark);
+  margin-inline-start: 8px;
+}
+#fitted {
+  font-size: 12px;
+  margin-top: 3px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

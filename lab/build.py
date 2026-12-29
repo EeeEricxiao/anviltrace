@@ -55,12 +55,24 @@ def build(module, examples, output):
     cases, files = inventory(module, examples)
     script = "\n".join(
         text(name)
-        for name in ["probability.js", "codec.js", "render.js", "trace.js", "study.js", "app.js"]
+        for name in [
+            "probability.js",
+            "codec.js",
+            "render.js",
+            "trace.js",
+            "links.js",
+            "study.js",
+            "app.js",
+        ]
     )
     worker = text("runtime.js") + "\n" + text("worker.js")
     if "</script" in (script + worker).lower():
         raise ValueError("embedded script contains a closing tag")
+    fit = json.loads((ROOT / "study" / "records" / "fit.json").read_bytes())
+    if manifest()["sha256"] != fit["weights"]["main-4357"]:
+        raise ValueError("lab and retention calibration refer to different fits")
     config = {
+        "retention": round(100 * fit["retention"]["main-4357"]),
         "cases": cases,
         "model": manifest()["sha256"],
         "files": {

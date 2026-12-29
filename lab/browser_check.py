@@ -1,0 +1,467 @@
+"""Exercise the built lab offline and over loopback in fresh headless browsers."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import struct
+import threading
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import numpy as np
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / "src" / "anviltrace" / "assets"
+CASES = json.loads((ROOT / "study" / "records" / "examples.json").read_bytes())
+ASSET_NAMES = {"engine.wasm", "network.avm", *(c["id"] + ".avz" for c in CASES)}
+FIRST = CASES[0]["id"]
+INITIAL = (ASSETS / (FIRST + ".avh")).read_bytes()
+MODEL = json.loads((ASSETS / "manifest.json").read_bytes())["sha256"]
+
+
+@contextmanager
+def serve(folder):
+    """Expose only the site bundle for the duration of this test."""
+    seen = []
+
+    class Site(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            path = urlsplit(self.path).path
+            name = "index.html" if path == "/" else path.removeprefix("/")
+            if name not in ASSET_NAMES | {"index.html"}:
+                self.send_error(404)
+                return
+            seen.append(name)
+            data = (folder / name).read_bytes()
+            self.send_response(200)
+            self.send_header(
+                "Content-Type",
+                "text/html; charset=utf-8" if name == "index.html" else "application/octet-stream",
+            )
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            try:
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass  # deliberately superseded requests
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Site) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}/", seen
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def ready(page, **params):
+    loc = 'body[data-ready="true"]' + "".join(f'[data-{k}="{v}"]' for k, v in params.items())
+    page.wait_for_selector(loc, state="attached")
+    expect(page.locator("#error")).to_be_hidden()
+
+
+def layout(page):
+    bad = page.evaluate("""() => {
+        const root=document.documentElement;
+        const over=Array.from(document.querySelectorAll("button,select,summary,canvas,dialog[open]"))
+          .filter(el => {
+            const r=el.getBoundingClientRect();
+            return r.width>0 && (r.left < -1 || r.right>root.clientWidth+1);
+          }).map(el=>el.id||el.outerHTML.slice(0,80));
+        if(root.scrollWidth>root.clientWidth+1) over.push('viewport');
+        return over;
+    }""")
+    assert not bad, (page.viewport_size, bad)
+
+
+def shot(page, folder, name):
+    layout(page)
+    if folder:
+        page.screenshot(path=folder / (name + ".png"), full_page=True, animations="disabled")
+
+
+def download(page, name):
+    page.locator("#save summary").click()
+    with page.expect_download() as request:
+        page.locator("#" + name).click()
+    file = request.value
+    assert file.failure() is None
+    raw = file.path().read_bytes()
+    file.delete()
+    return raw
+
+
+def upload(page, name, data):
+    file = {"name": name, "mimeType": "application/octet-stream", "buffer": data}
+    page.locator("#user-file").set_input_files(file)
+
+
+def maps(page):
+    x = np.load(io.BytesIO(download(page, "grid")), allow_pickle=False)
+    assert x.dtype == np.dtype("<f4") and x.shape == (2, 12, 6, 96, 96)
+    assert np.isfinite(x).all() and x.min() >= -2e-6 and x.max() <= 1 + 2e-6
+    assert np.diff(x, axis=2).max() <= 2e-6 and np.diff(x[1], axis=0).min() >= -2e-6
+    assert (x[0] - x[1]).max() <= 2e-6
+    np.testing.assert_allclose(x[0, 0], x[1, 0], atol=2e-6)
+    return x
+
+
+def check_exports(page):
+    assert download(page, "historyFile") == INITIAL
+    png = download(page, "image")
+    assert png[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II", png[16:24]) == (1632, 1034)
+    rows = list(csv.DictReader(io.StringIO(download(page, "csv").decode("ascii"))))
+    assert len(rows) == 12
+    x = maps(page)
+    for j, r in enumerate(rows):
+        assert r["model_sha256"] == MODEL and r["method"] == "learned"
+        assert (r["x"], r["y"], r["level"]) == ("48", "48", "133")
+        assert int(r["lead_min"]) == 5 * (j + 1)
+        np.testing.assert_allclose([float(r["at"]), float(r["by"])], x[:, j, 2, 48, 48], atol=2e-6)
+    assert abs(sum(float(r["first"]) for r in rows) + float(rows[0]["no_hit_60"]) - 1) < 1e-6
+    assert [r["observed_hit"] for r in rows[:2]] == ["0", "1"]
+    return x
+
+
+def slider(page, name, value):
+    page.locator("#" + name).evaluate(
+        """(el,v) => {
+        el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));
+    }""",
+        str(value),
+    )
+
+
+def series(page):
+    return [
+        page.locator("#" + name).inner_text()
+        for name in (
+            "coords",
+            "at-value",
+            "by-value",
+            "run-value",
+            "expected",
+            "first-detail",
+            "actual-value",
+        )
+    ]
+
+
+def go_to(page, x, y):
+    page.locator("#coords").click()
+    page.locator("#cx").fill(str(x))
+    page.locator("#cy").fill(str(y))
+    page.locator("#cell-form [type=submit]").click()
+    expect(page.locator("#coords")).to_have_text(f"{x}, {y}")
+
+
+def interactive(page, folder):
+    ready(page, event=FIRST, method="learned", origin=12)
+    assert series(page) == [
+        "48, 48",
+        "29.0%",
+        "44.2%",
+        "17.8%",
+        "1.26 / 12",
+        "First hit at +60 min 8.1%",
+        "+10 min",
+    ], series(page)
+    expect(page.locator("#fixed")).to_have_value("68")
+    expect(page.locator("body")).not_to_have_attribute("aria-pressed", "true")
+    shot(page, folder, "wide")
+    snapshot = series(page)
+    initial = check_exports(page)
+    page.locator("#variant-independent").click()
+    ready(page, method="independent")
+    expect(page.locator("#by-value")).to_have_text("74.9%")
+    expect(page.locator("#at-value")).to_have_text("29.0%")
+    page.locator("#variant-shared").click()
+    ready(page, method="shared")
+    expect(page.locator("#by-value")).to_have_text("29.0%")
+    altered = maps(page)
+    np.testing.assert_array_equal(altered[0], initial[0])
+    np.testing.assert_allclose(altered[1], np.maximum.accumulate(initial[0], axis=0), atol=2e-6)
+    slider(page, "fixed", 19)
+    ready(page, method="fixed")
+    expect(page.locator("#rate-label")).to_have_text("19%")
+    page.locator("#fitted").click()
+    ready(page, method="fixed")
+    expect(page.locator("#fixed")).to_have_value("68")
+    page.locator("#variant-learned").click()
+    ready(page, method="learned")
+    assert series(page) == snapshot
+
+    page.locator("#forecast").click(position={"x": 20, "y": 20})
+    assert series(page)[0] != "48, 48"
+    go_to(page, 0, 0)
+    page.locator("#obs").press("ArrowUp")
+    page.locator("#obs").press("Shift+ArrowRight")
+    expect(page.locator("#coords")).to_have_text("8, 0")
+    page.locator("#center").click()
+    page.locator("#level").select_option("3")
+    page.locator("#run").select_option("1")
+    assert series(page)[2] == series(page)[3]
+    page.locator("#leads [data-lead='1']").click()
+    assert series(page)[1] == series(page)[2]
+    page.locator("#level").select_option("2")
+    page.locator("#run").select_option("3")
+    slider(page, "horizon", 12)
+    assert series(page) == snapshot
+    page.locator("#inspect").click()
+    expect(page.locator("#terms .mix-row")).to_have_count(4)
+    expect(page.locator("#detail-result")).to_have_text("29.0%")
+    for option in ("at", "actual", "by", "path"):
+        page.locator(f"[data-detail={option}]").click()
+    slider(page, "detail-lead", 7)
+    expect(page.locator("#detail-time")).to_have_text("+35 min")
+    page.locator("#detail-canvas").press("ArrowUp")
+    expect(page.locator("#detail-cell")).to_have_text("Cell 48, 47")
+    shot(page, folder, "trace")
+    page.locator("#cancel-detail").click()
+    page.locator("#center").click()
+    slider(page, "horizon", 12)
+    page.locator("#language").click()
+    expect(page.locator("html")).to_have_attribute("lang", "zh-CN")
+    expect(page.locator("#by-value")).to_have_text("44.2%")
+    shot(page, folder, "zh")
+    page.locator("#language").click()
+    assert series(page) == snapshot
+
+    page.locator("#play").click()
+    page.wait_for_selector('body[data-lead="1"],body[data-lead="2"]', state="attached")
+    page.keyboard.press("Escape")
+    page.locator("#replay").click()
+    expect(page.locator("#play-label")).to_have_text("Pause")
+    page.locator("#replay").click()
+    expect(page.locator("#play-label")).to_have_text("Replay")
+    slider(page, "horizon", 12)
+    for mode in ("at", "truth", "by"):
+        page.locator(f"[data-mode={mode}]").click()
+        expect(page.locator("#forecast-unit")).to_have_text("VIL" if mode == "truth" else "P")
+
+    for j, c in enumerate(CASES):
+        page.locator("#archive").select_option(str(j))
+        ready(page, event=c["id"], origin=12)
+        for origin in (24, 36):
+            page.locator("#origin").select_option(str(origin))
+            ready(page, event=c["id"], origin=origin)
+            assert series(page)[-1] != "Unknown"
+    # Force overlapping requests and a new origin before decompression finishes.
+    page.evaluate("""() => {
+      const change=(id,val)=>{
+        const el=document.getElementById(id);
+        el.value=val;el.dispatchEvent(new Event("change",{bubbles:true}));
+      };
+      for(const i of [2,0,3,1,0]) change("archive",i);
+      for(const t of [12,36,24,12]) change("origin",t);
+    }""")
+    ready(page, event=FIRST, origin=12)
+    assert series(page) == snapshot
+    return initial
+
+
+def local_data(page, initial):
+    page.locator("[data-mode=truth]").click()
+    page.locator("#openFile").click()
+    with page.expect_download() as request:
+        page.locator("#sample-download").click()
+    assert request.value.path().read_bytes() == INITIAL
+    request.value.delete()
+    x = np.frombuffer(INITIAL, dtype=np.uint8).reshape(13, 2, 96, 96)
+    invalid = x.copy()
+    invalid[0, :, 0, 0] = [2, 3]
+    f = io.BytesIO()
+    np.save(f, np.asfortranarray(x))
+    for name, bad, msg in [
+        ("short.avh", INITIAL[:-1], "Wrong size"),
+        ("missing.avh", b"\xff" + INITIAL[1:], "Missing values"),
+        ("mean.avh", invalid.tobytes(), "Missing values"),
+        ("order.npy", f.getvalue(), "Use AVH"),
+    ]:
+        upload(page, name, bad)
+        expect(page.locator("#file-error")).to_contain_text(msg)
+        expect(page.locator("body")).to_have_attribute("data-event", FIRST)
+    upload(page, "history.avh", INITIAL)
+    ready(page, event="local", method="learned")
+    expect(page.locator("#origin")).to_be_disabled()
+    expect(page.locator("[data-mode=truth]")).to_be_disabled()
+    expect(page.locator("[data-mode=by]")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#actual-value")).to_have_text("Unknown")
+    expect(page.locator("#share")).to_have_js_property("hidden", True)
+    np.testing.assert_array_equal(maps(page), initial)
+    rows = list(csv.DictReader(io.StringIO(download(page, "csv").decode("ascii"))))
+    assert all(r["observed_hit"] == "" for r in rows)
+    npy = io.BytesIO()
+    np.save(npy, x)
+    page.locator("#openFile").click()
+    upload(page, "local.npy", npy.getvalue())
+    expect(page.locator("#open")).to_be_hidden()
+    ready(page, event="local")
+    assert download(page, "historyFile") == INITIAL
+    page.locator("#archive").select_option("0")
+    ready(page, event=FIRST)
+    expect(page.locator("#actual-value")).to_have_text("+10 min")
+
+
+def sizes(page, folder):
+    for width in (1024, 768, 390, 320):
+        page.set_viewport_size({"width": width, "height": 844})
+        for lang in ("en", "zh-CN"):
+            if page.locator("html").get_attribute("lang") != lang:
+                page.locator("#language").click()
+            for section in ("method", "study", "lab"):
+                page.locator(f"[data-tab={section}]").click()
+                expect(page.locator("#" + section)).to_be_visible()
+                layout(page)
+            page.locator("#inspect").click()
+            layout(page)
+            page.locator("#cancel-detail").click()
+            if width == 390 and lang == "zh-CN":
+                shot(page, folder, "phone")
+    page.set_viewport_size({"width": 1440, "height": 960})
+
+
+def networked(page, url, seen):
+    page.goto(url + "?lang=en&ignored=omit#study")
+    expect(page.locator("#study")).to_be_visible()
+    page.locator("[data-tab=method]").click()
+    expect(page.locator("#method")).to_be_visible()
+    assert seen == ["index.html"], seen
+    page.locator("[data-tab=lab]").click()
+    ready(page, event=FIRST)
+    assert set(seen) == {"index.html", "network.avm", "engine.wasm", FIRST + ".avz"}, seen
+    page.locator("#origin").select_option("24")
+    ready(page, origin=24)
+    page.locator("#level").select_option("1")
+    page.locator("#run").select_option("4")
+    page.locator("[data-mode=at]").click()
+    go_to(page, 57, 37)
+    slider(page, "fixed", 29)
+    ready(page, method="fixed")
+    slider(page, "horizon", 7)
+    page.locator("#language").click()
+    before = series(page)
+    page.locator("#save summary").click()
+    page.locator("#share").click()
+    link = page.locator("#view-link").input_value()
+    assert link.startswith(url + "?") and "ignored" not in link
+    page.locator("#cancel-revisit").click()
+    page.goto(link)
+    ready(page, event=FIRST, origin=24, method="fixed", lead=7)
+    assert series(page) == before
+    expect(page.locator("[data-mode=at]")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#fixed")).to_have_value("29")
+    page.goto(url + "?level=219&x=500")
+    ready(page, event=FIRST)
+    expect(page.locator("#level")).to_have_value("2")
+    expect(page.locator("#view-alert")).to_be_visible()
+    page.locator("#dismiss-alert").click()
+    expect(page.locator("#view-alert")).to_be_hidden()
+    seen.clear()
+    page.goto(url + "?sample=0&lang=en")
+    expect(page.locator("#progress")).to_contain_text("Choose a local")
+    page.locator("#openFile").click()
+    upload(page, "private.avh", INITIAL)
+    ready(page, event="local")
+    assert set(seen) == {"index.html", "network.avm", "engine.wasm"}, seen
+    expect(page.locator("#share")).to_have_js_property("hidden", True)
+
+
+def damaged(page, url, site):
+    for name, message in [
+        (FIRST + ".avz", "verify the clip"),
+        ("network.avm", "Local inference failed"),
+    ]:
+        raw = (site / name).read_bytes()
+        corrupt = bytes([raw[0] ^ 1]) + raw[1:]
+
+        def replace(route, *, payload=corrupt):
+            route.fulfill(status=200, body=payload, content_type="application/octet-stream")
+
+        page.route(url + name, replace, times=1)
+        page.goto(url + "?lang=en")
+        expect(page.locator("#reason")).to_contain_text(message)
+        expect(page.locator("#grid")).to_be_disabled()
+        page.locator("#retry").click()
+        ready(page, event=FIRST)
+
+
+def run(p, engine, build, folder):
+    chrome = engine == "chrome"
+    launch = getattr(p, "chromium" if chrome else engine).launch
+    options = (
+        {"channel": "chrome", "args": ["--disable-background-networking", "--disable-gpu"]}
+        if chrome
+        else {}
+    )
+    with serve(build / "site") as (url, seen):
+        browser = launch(headless=True, **options)
+        print(engine, browser.version, flush=True)
+        try:
+            context = browser.new_context(
+                locale="en-US", viewport={"width": 1440, "height": 960}, service_workers="block"
+            )
+            errors = []
+
+            def restrict(route):
+                target = route.request.url
+                if target.startswith(url) or urlsplit(target).scheme in {"file", "data", "blob"}:
+                    route.continue_()
+                else:
+                    errors.append("External request to " + target)
+                    route.abort()
+
+            context.route("**/*", restrict)
+            page = context.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+            page.set_default_timeout(15000)
+            if folder:
+                folder = folder / engine
+                folder.mkdir(exist_ok=True, parents=True)
+            page.goto((build / "AnvilTrace.html").resolve().as_uri())
+            initial = interactive(page, folder)
+            local_data(page, initial)
+            sizes(page, folder)
+            assert not seen, seen
+            assert not errors, errors
+            print("Offline inference, exports, uploads and mobile checks passed", flush=True)
+            networked(page, url, seen)
+            damaged(page, url, build / "site")
+            assert not errors, errors
+            print(
+                "Lazy loading, replay URL, manual mode, digest checks and retry passed", flush=True
+            )
+        finally:
+            browser.close()
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("build", type=Path)
+    p.add_argument(
+        "--engine",
+        nargs="+",
+        choices=["chrome", "chromium", "firefox", "webkit"],
+        default=["chromium"],
+    )
+    p.add_argument("--screens", type=Path)
+    args = p.parse_args()
+    with sync_playwright() as playwright:
+        for engine in args.engine:
+            run(playwright, engine, args.build, args.screens)
+
+
+if __name__ == "__main__":
+    main()

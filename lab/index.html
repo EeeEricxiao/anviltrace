@@ -61,10 +61,12 @@
           <button id="grid" data-zh="概率图 · NPY">Probability maps · NPY</button>
           <button id="historyFile" data-zh="模型输入 · AVH">Model input · AVH</button>
           <button id="image" data-zh="对照图 · PNG">Map pair · PNG</button>
+          <button id="share" data-zh="格点回放链接" hidden>Link to this view</button>
         </div>
       </details>
     </div>
   </div>
+  <div id="view-alert" class="alert" role="status" hidden><span data-zh="回放参数无效，已恢复默认视图。">Invalid view settings. Restored the defaults.</span><button id="dismiss-alert" data-zh="关闭">Dismiss</button></div>
   <div id="error" class="alert" role="alert" hidden><span id="reason"></span><button id="retry" data-zh="重试">Retry</button></div>
   <div class="workspace">
     <section class="maps" aria-labelledby="map-heading">
@@ -151,8 +153,9 @@
         <p data-zh="固定每帧的瞬时概率，改变相邻时刻沿用同一随机分位的概率，比较一小时内至少越线一次的机会。">Keep every single-scan probability fixed. Change how consecutive scans share a random rank and compare the chance of a hit within an hour.</p>
       </div>
       <div class="custom">
-        <label for="fixed"><span data-zh="固定保留率">Fixed retention</span><output id="rate-label">70%</output></label>
-        <input id="fixed" type="range" min="0" max="100" value="70" step="1">
+        <label for="fixed"><span data-zh="固定保留率">Fixed retention</span><output id="rate-label"></output></label>
+        <input id="fixed" type="range" min="0" max="100" step="1">
+        <button id="fitted" class="muted-link" type="button"></button>
       </div>
     </div>
     <div class="alternatives" id="variants"></div>
@@ -166,6 +169,13 @@
   <div><strong data-zh="历史研究演示">Historical research</strong><span data-zh="仅供研究，不用于天气预警。">No live forecasts or warnings.</span></div>
   <div class="foot-right"><a href="https://registry.opendata.aws/sevir/" target="_blank" rel="noopener">SEVIR</a><span>Veillette, Samsi &amp; Mattioli (2020)</span><span>MIT · 0.1.0</span></div>
 </footer>
+<dialog id="revisit" aria-labelledby="revisit-title">
+   <div class="dialog-head"><h2 id="revisit-title" data-zh="格点回放链接">Link to this view</h2><button id="cancel-revisit" class="icon-button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+   <p data-zh="打开链接会重放同一条公开记录，并恢复所选格点、时刻、阈值和时间关系。">Open this link to replay the same public clip, cell, lead, threshold and rank settings.</p>
+   <input id="view-link" aria-labelledby="revisit-title" readonly dir="ltr">
+   <button id="copy-link" class="border-button" data-zh="复制链接">Copy link</button>
+   <span id="copy-status" role="status"></span>
+</dialog>
 <dialog id="open">
   <div class="dialog-head"><h2 data-zh="导入历史帧">Open history</h2><button id="cancel-open" class="icon-button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
   <p data-zh="选择 13 帧已汇总的雷达数据。文件只在这个页面内处理，不上传。">Choose 13 pooled radar scans. Your file stays on this device.</p>

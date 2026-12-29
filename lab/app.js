@@ -4,14 +4,16 @@
   const all = (s) => Array.from(document.querySelectorAll(s));
   const config = JSON.parse($("config").textContent);
   const qs = new URLSearchParams(location.search);
-  const levels = [16, 74, 133, 160, 181, 219];
+  const levels = ViewsURL.levels;
   const pixels = Frames.pixels;
   const isCN = (qs.get("lang") || navigator.language)
     .toLowerCase()
     .startsWith("zh");
-  const place = Number(qs.get("event"));
-  const initial =
-    Number.isInteger(place) && place >= 0 && place < 4 ? place : 0;
+  const { idx: initial, state, invalid } = ViewsURL.read(qs, config);
+  $("view-alert").hidden = !invalid;
+  $("dismiss-alert").onclick = () => {
+    $("view-alert").hidden = true;
+  };
   let cn = isCN;
   const tr = (en, zh) => (cn ? zh : en);
   const pct = (n) =>
@@ -21,19 +23,8 @@
         ? ">99.9%"
         : (Math.min(1, Math.max(n, 0)) * 100).toFixed(1) + "%";
   const mins = (n) => tr("+" + n + " min", "+" + n + " 分钟");
-  const state = {
-    x: 48,
-    y: 48,
-    k: 2,
-    lead: 12,
-    length: 3,
-    mode: "by",
-    method: "learned",
-    fixed: 0.7,
-    origin: 12,
-    back: 12,
-    ms: 0,
-  };
+  state.back = 12;
+  state.ms = 0;
   const labels = {
     learned: ["Learned", "模型学习"],
     fixed: ["Fixed", "固定"],
@@ -60,6 +51,9 @@
     lastError = "";
   const localOnly = qs.get("sample") === "0";
   let manual = localOnly;
+  let started = false,
+    parsed = false,
+    engineFailed = false;
   const rate = (name) =>
     ({ learned: -1, fixed: state.fixed, independent: 0, shared: 1 })[name];
   const status = (s) => {
@@ -94,13 +88,18 @@
       el.dataset.en ??= el.textContent;
       el.textContent = tr(el.dataset.en, el.dataset.zh);
     }
-    for (const id of ["cancel-open", "cancel-location"])
+    for (const id of ["cancel-open", "cancel-location", "cancel-revisit"])
       $(id).setAttribute("aria-label", tr("Close", "关闭"));
     $("play").setAttribute(
       "aria-label",
       tr("Play or pause forecast", "播放或暂停预测"),
     );
     $("coords").setAttribute("title", tr("Go to cell", "跳转到格点"));
+    $("fitted").textContent =
+      tr("Use validation rate", "使用验证集保留率") +
+      " · " +
+      config.retention +
+      "%";
     $("horizon").setAttribute(
       "aria-label",
       tr("Forecast lead in scans", "预测步数"),
@@ -159,6 +158,16 @@
     for (const page of all("[data-page]"))
       page.hidden = page.dataset.page !== section;
     if (section !== "lab") stop();
+    else if (parsed && !started) {
+      started = true;
+      startWorker();
+      if (!manual) loadClip(initial);
+      else {
+        clear();
+        updateSource();
+        status(tr("Choose a local history above", "请在上方导入历史帧"));
+      }
+    }
     window.scrollTo(0, 0);
   }
   function updateSource() {
@@ -173,13 +182,20 @@
     put($("origin"), origins, state.origin);
     $("origin").disabled = selection === -1;
     $("archive").title = archiveName || "";
+    $("share").hidden = !ViewsURL.available(location.protocol, selection);
     for (const b of all("[data-mode=truth]")) b.disabled = !future;
   }
   function showError(message) {
-    lastError = message;
+    if (message === "engine") {
+      engineFailed = true;
+      ready = false;
+      disableExports(true);
+      document.body.dataset.ready = "false";
+    }
+    lastError = engineFailed ? "engine" : message;
     $("error").hidden = false;
     $("reason").textContent =
-      message === "data"
+      lastError === "data"
         ? tr(
             "Could not verify the clip. Retry or open a local file.",
             "无法验证示例数据。可重试或导入本地文件。",
@@ -192,6 +208,7 @@
     stop();
   }
   function clearError() {
+    if (engineFailed) return;
     lastError = "";
     $("error").hidden = true;
   }
@@ -200,7 +217,7 @@
     answer = null;
     doneRate = null;
     document.body.dataset.ready = "false";
-    $("loader").hidden = false;
+    $("loader").hidden = engineFailed;
     $("bytes").removeAttribute("value");
     for (const id of ["obs", "forecast"])
       $(id).getContext("2d", { alpha: false }).clearRect(0, 0, 768, 768);
@@ -220,7 +237,9 @@
     stop();
   }
   function disableExports(v) {
-    for (const item of all("#save button, #play, #replay, #inspect"))
+    for (const item of all(
+      "#save button, #play, #replay, #inspect, #fixed, #fitted",
+    ))
       item.disabled = v;
   }
   async function asset(name, signal) {
@@ -450,6 +469,7 @@
     $("level").value = String(state.k);
     $("run").value = String(state.length);
     $("rate-label").textContent = Math.round(state.fixed * 100) + "%";
+    $("fixed").value = Math.round(state.fixed * 100);
     $("horizon").value = state.lead;
     $("horizon").setAttribute("aria-valuetext", mins(duration));
     $("coords").textContent = state.x + ", " + state.y;
@@ -468,7 +488,7 @@
     $("forecast-unit").textContent = state.mode === "truth" ? "VIL" : "P";
     for (const b of all("[data-mode]"))
       b.setAttribute("aria-pressed", String(b.dataset.mode === state.mode));
-    for (const b of all("[data-lead]")) {
+    for (const b of all("#leads button[data-lead]")) {
       const m = Number(b.dataset.lead);
       b.setAttribute("aria-label", mins(m * 5));
       b.classList.toggle("selected", m === state.lead);
@@ -632,6 +652,20 @@
     if (!answer || doneRate !== rate(state.method)) return;
     stop();
     const id = prefix();
+    if (kind === "share") {
+      $("view-link").value = ViewsURL.link(
+        location,
+        config,
+        selection,
+        state,
+        cn,
+      );
+      $("copy-status").textContent = "";
+      $("revisit").showModal();
+      $("view-link").focus();
+      $("view-link").select();
+      return;
+    }
     if (kind === "historyFile") {
       save(id + ".avh", observed);
       return;
@@ -914,6 +948,10 @@
     stop();
     setLead(Number($("horizon").value));
   };
+  $("fitted").onclick = () => {
+    state.fixed = config.retention / 100;
+    selectRate("fixed");
+  };
   $("fixed").oninput = () => {
     state.fixed = Number($("fixed").value) / 100;
     $("rate-label").textContent = Math.round(100 * state.fixed) + "%";
@@ -986,6 +1024,22 @@
     $("open").showModal();
   };
   $("cancel-open").onclick = () => $("open").close();
+  $("cancel-revisit").onclick = () => $("revisit").close();
+  $("view-link").onclick = () => $("view-link").select();
+  $("copy-link").onclick = async () => {
+    const box = $("view-link");
+    box.focus();
+    box.select();
+    try {
+      await navigator.clipboard.writeText(box.value);
+      $("copy-status").textContent = tr("Copied", "已复制");
+    } catch {
+      $("copy-status").textContent = tr(
+        "Copy the selected text.",
+        "请复制已选中的文字。",
+      );
+    }
+  };
   $("open").onclose = () => {
     fileToken++;
   };
@@ -1042,13 +1096,8 @@
   window.addEventListener(
     "DOMContentLoaded",
     () => {
-      startWorker();
-      if (!manual) loadClip(initial);
-      else {
-        clear();
-        updateSource();
-        status(tr("Choose a local history above", "请在上方导入历史帧"));
-      }
+      parsed = true;
+      tab();
     },
     { once: true },
   );
