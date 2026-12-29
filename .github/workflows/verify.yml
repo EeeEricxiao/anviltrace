@@ -105,6 +105,8 @@ jobs:
           ruff check .
           ruff format --check .
           anviltrace --json
+          python examples/one_cell.py
+          python examples/rank_policies.py
           python -m pytest -q -rs
 
   lab:
