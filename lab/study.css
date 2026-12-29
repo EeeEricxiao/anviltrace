@@ -414,6 +414,20 @@
     sans-serif;
   fill: var(--slate);
 }
+#reliability .bin-dot {
+  cursor: pointer;
+}
+.bin-view {
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+#bin-scale-note {
+  color: var(--slate);
+  font-size: 12px;
+}
 #reliability .lit {
   stroke: var(--ink);
   stroke-width: 3px;

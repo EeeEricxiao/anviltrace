@@ -1,5 +1,14 @@
 /* Study tables are built from checked issue scores. No computation in this
    view changes the neural network or any fitted probabilities. */
+// Use the same transform on both axes to keep perfect calibration diagonal.
+// The offset permits an exact zero.
+function calibrationAxis(expand) {
+  if (!expand) return { ticks: [0, 0.25, 0.5, 0.75, 1], position: (v) => v };
+  return {
+    ticks: [0, 0.0001, 0.001, 0.01, 0.1, 1],
+    position: (v) => Math.log1p(v * 100000) / Math.log1p(100000),
+  };
+}
 function summarizeBins(bins) {
   let n = 0,
     hits = 0,
@@ -21,7 +30,7 @@ function summarizeBins(bins) {
   };
 }
 if (typeof module !== "undefined" && module.exports)
-  module.exports = { summarizeBins };
+  module.exports = { summarizeBins, calibrationAxis };
 
 const StudyView = (() => {
   "use strict";
@@ -116,6 +125,7 @@ const StudyView = (() => {
     level: 133,
     probe: 60,
     all: false,
+    expand: false,
   };
   const panel = () => report.panels[state.panel];
   const score = () => panel().scores[state.task];
@@ -496,6 +506,12 @@ const StudyView = (() => {
         })),
       }));
   }
+  const binPercent = (value) =>
+    !state.expand || value == null || value >= 0.01 || value === 0
+      ? percent(value)
+      : value < 0.0000005
+        ? "<0.0001%"
+        : (value * 100).toFixed(4) + "%";
   function plot(series) {
     const chart = $("reliability");
     const svg = (tag, attrs, content) => {
@@ -504,17 +520,25 @@ const StudyView = (() => {
       if (content != null) s.textContent = content;
       return s;
     };
-    const x = (v) => 56 + 295 * v,
-      y = (v) => 246 - 214 * v;
+    const { ticks, position } = calibrationAxis(state.expand);
+    const x = (v) => 56 + 295 * position(v),
+      y = (v) => 246 - 214 * position(v);
     const title = tr(
       "Observed frequency by predicted probability",
       "预测概率与观测频率",
     );
-    chart.setAttribute("aria-label", title);
+    $("bin-scale").checked = state.expand;
+    $("bin-scale-note").hidden = !state.expand;
+    chart.setAttribute(
+      "aria-label",
+      title +
+        (state.expand
+          ? tr(" · log scale with offset", " · 带偏移的对数刻度")
+          : ""),
+    );
     chart.replaceChildren(svg("title", {}, title));
-    for (let i = 0; i <= 4; i++) {
-      const v = i * 0.25,
-        s = 25 * i + "%";
+    for (const v of ticks) {
+      const s = v * 100 + "%";
       chart.append(
         svg("path", {
           d:
@@ -541,7 +565,7 @@ const StudyView = (() => {
       svg("text", { x: x(0), y: 15 }, tr("Observed frequency", "观测频率")),
       svg(
         "text",
-        { x: x(0.5), y: 288, "text-anchor": "middle" },
+        { x: (x(0) + x(1)) / 2, y: 288, "text-anchor": "middle" },
         tr("Mean forecast probability", "平均预测概率"),
       ),
       svg("line", {
@@ -580,13 +604,24 @@ const StudyView = (() => {
             {},
             label(key) +
               " · " +
-              percent(bin.x) +
+              binPercent(bin.x) +
               " → " +
-              percent(bin.y) +
+              binPercent(bin.y) +
               " · n = " +
               integer(bin.n),
           ),
         );
+        shape.onclick = () => {
+          activeSeries = s;
+          binTable(series);
+          const node = $("bin-rows");
+          const row = node.querySelector("tbody").rows[bin.j];
+          row.focus({ preventScroll: true });
+          node.scrollTop =
+            row.getBoundingClientRect().top -
+            node.getBoundingClientRect().top -
+            node.clientHeight / 2;
+        };
         chart.append(shape);
       }
     }
@@ -663,7 +698,12 @@ const StudyView = (() => {
     for (const b of bins) {
       const row = body.insertRow();
       const range = edge(b.j) + "–" + edge(b.j + 1) + "%";
-      for (const text of [range, integer(b.n), percent(b.x), percent(b.y)])
+      for (const text of [
+        range,
+        integer(b.n),
+        binPercent(b.x),
+        binPercent(b.y),
+      ])
         row.insertCell().textContent = text;
       if (b.n) {
         row.tabIndex = 0;
@@ -690,6 +730,8 @@ const StudyView = (() => {
     const series = binSeries();
     const missing = series.length === 1;
     $("bin-context").textContent =
+      tr(...populations[state.panel]) +
+      " · " +
       tr(...tasks[state.task]) +
       " · " +
       tr(
@@ -703,8 +745,8 @@ const StudyView = (() => {
             "此对照没有分箱记录，只显示主模型。",
           )
         : tr(
-            "Select a method under the chart for its bin counts.",
-            "点击图例查看对应方法的分箱数据。",
+            "Select a point or a legend entry to inspect its counts.",
+            "点击图上的点或图例查看分箱数据。",
           ));
     plot(series);
     binTable(series);
@@ -904,9 +946,14 @@ const StudyView = (() => {
     $("rare-echo").onclick = () => {
       state.level = 219;
       state.probe = 60;
+      state.expand = true;
       activeSeries = 0;
       selectTile(report.leads.length * report.levels.length - 1);
       jump("calibration");
+    };
+    $("bin-scale").onchange = () => {
+      state.expand = $("bin-scale").checked;
+      calibration();
     };
     $("bin-level").onchange = () => {
       state.level = Number($("bin-level").value);

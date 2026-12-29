@@ -139,6 +139,7 @@ const ViewsURL = (() => {
         index,
       ),
       all: false,
+      expand: !!pick("expand", entry.reliability[task] ? [0, 1] : [0], 0),
     };
     const point = {
       x: pick("px", coords, 48),
@@ -175,6 +176,7 @@ const ViewsURL = (() => {
       q.set("lead", state.probe);
       q.set("tile", state.tile);
       if (state.below) q.set("below", "1");
+      if (state.expand) q.set("expand", "1");
       if (series) q.set("series", "1");
     }
     if (state.task === "first" && state.panel !== "validation") {

@@ -112,6 +112,10 @@
       <div class="bin-controls"><label><span data-zh="VIL 阈值">VIL threshold</span><select id="bin-level"></select></label><label><span data-zh="时效">Lead</span><select id="bin-lead"></select></label></div>
     </div>
     <p id="bin-context"></p>
+    <div class="bin-view">
+      <label class="below"><input type="checkbox" id="bin-scale" aria-describedby="bin-scale-note"><span data-zh="展开低概率区间">Expand low probabilities</span></label>
+      <span id="bin-scale-note" hidden data-zh="两轴均用对数刻度，概率加 0.001 个百分点后再取对数，以保留零值。坐标标签显示原值。">Log axes with a 0.001 percentage point offset to include zero. Tick labels show the original probabilities.</span>
+    </div>
     <div class="bin-metrics" aria-live="polite">
       <div id="bin-counts"></div>
       <dl>

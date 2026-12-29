@@ -1,0 +1,72 @@
+# The local browser lab
+
+[Open the lab](https://EeeEricxiao.github.io/anviltrace/) · [Download a self-contained HTML file](https://github.com/EeeEricxiao/anviltrace/releases/download/v0.1.0/AnvilTrace.html) · [中文](../README.zh-CN.md)
+
+The site runs `main-4357` in a dedicated worker. The offline build embeds the same assets, including the model, ten historical clips and study tables. Modern browser support for WebAssembly SIMD, Web Crypto and gzip decompression is required. Open the downloaded HTML in a browser. GitHub's source preview cannot run it.
+
+## Try four experiments
+
+1. **When or by when?** Keep cell (48, 48) and VIL ≥ 133 in [the initial example](https://EeeEricxiao.github.io/anviltrace/?event=S770190&origin=12&level=133&x=48&y=48#lab). Compare **At** with **By** at +60 min. **Actual** shows the single observed scan at the chosen lead. A hit can occur earlier and be absent from this scan.
+2. **How much does temporal dependence matter?** Switch between learned, fixed, independent and shared ranks. The single-scan probabilities stay fixed. Open **Hits and runs**. The count includes gaps. A run requires consecutive scans inside the selected window. The default example has four observed hits in the coming hour with a longest run of two scans.
+3. **Where can the model be wrong?** Open [Study](https://EeeEricxiao.github.io/anviltrace/#study). Pick a population and compare the primary model with calibrated flow, no transport and the three-fit mixture. The separate case section always compares two same-seed architectures. Click one map or use arrow keys to probe all three. **Replay this issue** transfers the exact issue and cell to the worker. These illustrations were [chosen using outcomes](../study/CASES.md).
+4. **Can low average error hide a bias?** Open the [transfer calibration plot](https://EeeEricxiao.github.io/anviltrace/?panel=transfer&level=219&lead=60&expand=1&focus=calibration#study). At the highest threshold by +60 min, the forecast mean is 2.14 times the observed rate. Switch to the storm test and the ratio is 0.94. Select the reference in the legend, click a point or tab through the rows to see which bins contribute. Compare the ordinary and expanded axes. Both plot the same original frequencies.
+
+The plot averages over all grid cells, including those already above the threshold. The **below at issue** filter applies only to the score surface. For each bin let `s` be the sum of forecasts and `h` the number of hits. The mean absolute bin gap in percentage points is `100 × sum(abs(s − h)) / total observations`. Opposite errors in different bins do not cancel. Its magnitude depends on bin edges. With expansion on, the horizontal and vertical position of probability `p` is `log(1 + 100000 p) / log(100001)` on a unit axis. The origin remains visible.
+
+The **Method** tab explains the assumptions. A cell inspection displays three source scales, sample coordinates and the contribution of the locally generated distribution. The inverse path is a fitted sampling rule. There is no observed velocity field against which to verify it.
+
+## Local data and exports
+
+The [file reader](codec.js) accepts exactly 13 native frames or pooled frames in chronological order. The two NPY shapes are `[13,384,384]` and `[13,2,96,96]`. Use NumPy's standard header v1 or v2, C or Fortran layout and `uint8` values. The native grid is pooled on the device. AVH is exactly 239,616 bytes in C order, peak then rounded mean for each frame. Code 255 and inconsistent peak/mean pairs are rejected. [Python interface and examples](../docs/api.md)
+
+| Export | Contents |
+| --- | --- |
+| Cell curves · CSV | Probabilities for every lead, run length, selected rate policy, historical indicators if available and model digest |
+| Probability maps · NPY | Little-endian float32 `[2,12,6,96,96]` in C order, point then cumulative, for the current policy |
+| Model input · AVH | Only the 13 observed pooled frames, suitable for the Python CLI |
+| Map pair · PNG | Current view, timing, scale and attribution |
+| Link to this view | Online examples only. Transfers public event ID, origin, coordinates, lead, level, mode, dependence choice and language |
+| Study · CSV | Selected threshold-by-lead surface or calibration bins with counts |
+| Study links | Open the online comparison, a [ranked example](https://EeeEricxiao.github.io/anviltrace/?panel=test&reference=direct-4357&rank=low&focus=casebook#study), tile or calibration chart. Unknown settings are discarded. Invalid selections restore defaults with a visible notice |
+
+[Start with no event](https://EeeEricxiao.github.io/anviltrace/?sample=0#lab) to load a local history. The site requests its own static assets. A study-only visit requests the page and compressed tables. Local inputs stay in memory and have no share link. There is no analysis server, telemetry or third-party script. Downloads are ordinary files on your device. The split site still makes ordinary HTTP requests to its host. Use the self-contained file to run without a network.
+
+## Rebuild
+
+Use the [forecast environment](../study/README.md), Node 24, Zig 0.14.1 and a directory named `scratch`. No JavaScript dependencies are needed at runtime. Pass `--zig PATH` to `lab.compile` if the executable is outside PATH.
+
+```sh
+python -m lab.fetch scratch/clips
+python -m lab.compile scratch/engine.wasm
+python -m lab.build scratch/engine.wasm scratch/clips scratch/demo
+python -m lab.parity scratch/demo/site/engine.wasm scratch/demo/site/network.avm --examples scratch/clips
+node lab/check.mjs scratch/demo/site/engine.wasm scratch/demo/site/network.avm src/anviltrace/assets/S770190.avh
+node lab/duration.test.mjs scratch/demo/site/engine.wasm scratch/demo/site/network.avm src/anviltrace/assets/S770190.avh
+node lab/links.test.mjs
+node lab/codec.test.mjs
+node lab/replay.test.mjs
+```
+
+Fetching ten records reads approximately 72 MB in three parallel requests at a time. Set `--workers 1` for a serial download. Repeat a failed command in the same directory. Each completed clip, history and future is checked against the public inventory before reuse. A missing history is reconstructed from its clip. Add `--refresh` to reread the source for all clips. A conflicting file stops the build and is left intact. With a verified raw cache use `--root scratch/data` to avoid network requests.
+
+Open `scratch/demo/AnvilTrace.html` or run `python -m http.server 8765 --bind 127.0.0.1 --directory scratch/demo/site`. The split build needs an HTTP origin. Use new output directories when changing code or assets. Add `--development` to both fetch and build to restrict the page to the four validation clips and validation tables.
+
+### Independent checks
+
+* [export.py](export.py) folds inference-time batch normalization into 27 convolutions and packs the weights in eight-output-channel groups. [engine.c](engine.c) is a freestanding, import-free module. The worker runs the entire network, transport and temporal calculation. The main thread reconstructs the selected cell's contributions and probability curves independently.
+* [parity.py](parity.py) compares point, first-hit, retention, trajectory, blend and counterfactual maps against PyTorch. The five fixed inputs are the embedded example, all zeros, all 254, seeded noise and intensities near the cutoffs. Add the three issues of each of the ten historical clips. The [parity receipt](../study/records/parity.json) gives maximum and mean absolute differences.
+* [replay.mjs](replay.mjs) reads the [full pooled cache](../study/README.md) and independently scores the single model and three temporal controls at every issue. Repeat the following command for `validation` and `transfer` as well.
+
+```sh
+node lab/replay.mjs scratch/data scratch/demo/site/engine.wasm scratch/demo/site/network.avm test scratch/replayed-test.json
+```
+
+Test the offline and split-site experiences with external requests blocked.
+
+```sh
+python -m pip install playwright==1.66.1
+python -m playwright install chromium firefox webkit
+python -m lab.browser_check scratch/demo --engine chromium firefox webkit
+```
+
+The browser suite checks malformed inputs, corrupted assets and retries, rapid changes, URLs, keyboard navigation, English and Chinese, local uploads, downloads, and forecasts reconstructed from the selected study illustrations. The split-site tests use a temporary server bound to loopback.

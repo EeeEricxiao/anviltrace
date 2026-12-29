@@ -509,9 +509,16 @@ def study_ui(page, folder):
             expect(page.locator("#surface-title")).to_contain_text("219")
             check_calibration(page, name, "main-4357")
             expect(page.locator("#bin-ratio")).to_have_text("2.14×")
+            expect(page.locator("#bin-scale")).to_be_checked()
+            expect(page.locator("#reliability")).to_contain_text("0.01%")
             if folder:
                 page.locator("#calibration").screenshot(path=folder / "rare.png")
-            page.locator("#bin-legend button").last.click()
+            dot = page.locator('#reliability .bin-dot[data-series="1"]').first
+            dot.dispatch_event("click")
+            expect(page.locator("#bin-rows tbody tr:focus")).to_have_count(1)
+            expect(page.locator("#reliability .bin-dot.lit")).to_have_count(1)
+            check_calibration(page, name, "calibrated")
+            page.locator("#bin-scale").uncheck()
             check_calibration(page, name, "calibrated")
         if name != "validation":
             illustrations(page, path, folder)
@@ -600,6 +607,7 @@ def networked(page, url, seen):
     page.locator("#bin-legend button").last.click()
     check_calibration(page, name, "calibrated")
     page.locator("#below").check()
+    page.locator("#bin-scale").check()
     page.locator('[data-study-link="calibration"]').click()
     expect(page.locator("#revisit-study")).to_be_visible()
     link = page.locator("#view-link").input_value()
@@ -609,6 +617,7 @@ def networked(page, url, seen):
     page.goto(link)
     expect(page.locator("#calibration")).to_be_in_viewport()
     expect(page.locator("#below")).to_be_checked()
+    expect(page.locator("#bin-scale")).to_be_checked()
     check_calibration(page, name, "calibrated")
     page.locator("[data-tab=method]").click()
     expect(page.locator("#method")).to_be_visible()

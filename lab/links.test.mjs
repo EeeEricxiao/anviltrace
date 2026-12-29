@@ -112,6 +112,7 @@ for (const q of [
   "lead=55",
   "tile=72",
   "hours=24",
+  "expand=2",
   "outcome=time&focus=surface",
   "below=false",
   "series=1&reference=direct-4357",
@@ -121,7 +122,7 @@ for (const q of [
 }
 for (const q of [
   "panel=test&rank=middle&px=0&py=95&focus=casebook&hours=16",
-  "panel=transfer&rank=high&level=219&lead=30&tile=20&focus=calibration&series=1",
+  "panel=transfer&rank=high&level=219&lead=30&tile=20&focus=calibration&series=1&expand=1",
   "panel=validation&tile=13&below=1&focus=surface&outcome=point",
   "panel=validation&outcome=time&reference=mixture",
 ]) {
@@ -147,7 +148,7 @@ for (const addr of ["file:///offline", "https://example.org//wrong.com"]) {
     ),
   );
 }
-const { summarizeBins } = (await import("./study.js")).default;
+const { summarizeBins, calibrationAxis } = (await import("./study.js")).default;
 assert.deepEqual(summarizeBins([]), {
   n: 0,
   hits: 0,
@@ -174,3 +175,14 @@ assert.deepEqual(
 console.log(
   "Study views round-trip. Weighted gaps, cancelling errors and empty bins checked.",
 );
+
+for (const expand of [true, false]) {
+  const { position, ticks } = calibrationAxis(expand);
+  assert.equal(position(0), 0);
+  assert.equal(position(1), 1);
+  for (let i = 1; i < ticks.length; i++)
+    assert.ok(position(ticks[i]) - position(ticks[i - 1]) > 0.15);
+  for (let i = 0; i < 10000; i++)
+    assert.ok(position(i / 10000) < position((i + 1) / 10000));
+  assert.equal(position(0.01) > 0.59, expand);
+}
