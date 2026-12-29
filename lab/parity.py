@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 from pathlib import Path
 
 import numpy as np
 import torch
 
+from anviltrace import source
 from anviltrace.arrival import arrival
 from anviltrace.formats import CUTS, FRAMES, HISTORY, ORIGINS, SIDE, check_input, split_case
 from anviltrace.predict import POOLED, Predictor, example
@@ -77,13 +79,30 @@ def main():
     p.add_argument("wasm", type=Path)
     p.add_argument("packed", type=Path)
     p.add_argument("--examples", type=Path)
+    p.add_argument("--output", type=Path)
     a = p.parse_args()
     torch.set_num_threads(min(4, torch.get_num_threads()))
     model = Predictor()
+    checks = {}
     print("max absolute difference", *FIELDS)
     for name, history in samples(a.examples):
         errs = compare(model, history, a.wasm, a.packed)
         print(name, *[f"{x[0]:.3g}" for x in errs.values()], flush=True)
+        checks[name] = {"input_sha256": source.digest(history.tobytes()), "errors": errs}
+    if a.output:
+        record = {
+            "torch": str(torch.__version__),
+            "node": subprocess.check_output(["node", "--version"], text=True).strip(),
+            "model_sha256": model.sha256,
+            "wasm_sha256": source.digest(a.wasm.read_bytes()),
+            "exported_sha256": source.digest(a.packed.read_bytes()),
+            "error_fields": ["maximum_absolute", "mean_absolute"],
+            "comparisons": checks,
+        }
+        source.write(
+            a.output,
+            (json.dumps(record, sort_keys=True, indent=2, allow_nan=False) + "\n").encode("ascii"),
+        )
 
 
 if __name__ == "__main__":

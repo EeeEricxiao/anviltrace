@@ -187,6 +187,38 @@ def deployment(base, fit, lock):
     )
 
 
+def parity(base, model, exports):
+    record = read(base / "parity.json")
+    require(
+        record["model_sha256"] == model
+        and (record["wasm_sha256"], record["exported_sha256"]) in exports,
+        "map parity uses different weights or WebAssembly",
+    )
+    cases = read(base / "examples.json")
+    for name in ("test", "transfer"):
+        cases.extend(read(base / name / "examples.json")["cases"])
+    keys = {"embedded", "0", "254", "noise", "levels"}
+    data = record["comparisons"]
+    require(data["embedded"]["input_sha256"] == cases[0]["history"], "different bundled history")
+    for r in cases:
+        tag = r["id"]
+        for t in (12, 24, 36):
+            keys.add(f"{tag}-{t}")
+        require(data[f"{tag}-{r['origin']}"]["input_sha256"] == r["history"], "history parity")
+    require(set(data) == keys and len(keys) == 35, "map test coverage")
+    for entry in data.values():
+        errors = entry["errors"]
+        require(
+            is_digest(entry["input_sha256"])
+            and set(errors)
+            == {"point", "cdf", "keep", "offset", "weights", "independent", "constant", "shared"},
+            "map fields",
+        )
+        for k, (worst, mean) in errors.items():
+            peak, avg = (0.002, 0.0002) if k == "offset" else (0.00015, 0.000004)
+            require(0 <= mean <= worst <= peak and mean <= avg, "map parity tolerance")
+
+
 def check(base, models=None, root=None, site=None):
     lock = freeze.check(root=base.parent.parent, models=models)
     evidence.inventory(base)
@@ -214,6 +246,7 @@ def check(base, models=None, root=None, site=None):
             f"{name}: {3 * SPLITS[name]} issues, largest score differences CPU {a:.3g}, web {b:.3g}"
         )
     require(len(exports) == 1, "mixed web runtimes")
+    parity(base, fit["weights"][PRIMARY], exports)
     if site is not None:
         require(
             (freeze.digest(site / "engine.wasm"), freeze.digest(site / "network.avm")) in exports,
