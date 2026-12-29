@@ -1,0 +1,9 @@
+{
+  "backend": "cuda",
+  "batch": 8,
+  "cases_sha256": "9f3007584c6e96bb2a4334042d0458f6520cc548d5cba24a60c9644c134afa48",
+  "freeze_sha256": "82b54c43343f6eb1838fdba1bea46a4cd956dd504198b36715cce131bb8f7b85",
+  "max_error": 1.5543122344752192e-15,
+  "panel_sha256": "7aae28afcc939917c1331c765fe19c1ceff9c54335bf0450f3b25a0abcea435b",
+  "reliability_sha256": "bd96bec9f960d7ac948b147a7e28c0dfbf394ad02d94a20c190a351ea9019409"
+}

@@ -124,3 +124,20 @@ def cpu(clips, raw, record):
         or errors.max() > 1e-5
     ):
         raise ValueError("inconsistent CPU replay")
+
+
+def identities(entries, folder):
+    """Verify separation by content, including differently named event records."""
+    kept = [c for c in entries if c.split in cohort.SPLITS]
+    tags = {c.tag for c in kept}
+    native, pooled = set(), set()
+    for name in ("development", *cohort.SPLITS[2:]):
+        roles = cohort.SPLITS[:2] if name == "development" else (name,)
+        members = [c for c in kept if c.split in roles]
+        receipt = cohort.receipts((folder / (name + ".csv")).read_bytes(), members)
+        for before, after in receipt.values():
+            native.add(before)
+            pooled.add(after)
+    if {len(tags), len(native), len(pooled)} != {len(kept)}:
+        raise ValueError("repeated clip identity or duplicate radar content")
+    return len(kept), len({c.name for c in kept})

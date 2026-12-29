@@ -93,6 +93,8 @@ def audit(folder, panels):
     checks.browser(json.loads((base / "browser.json").read_bytes()), lock_sha)
     stored = folder.resolve() == base.resolve()
     if stored:
+        unique, names = checks.identities(entries, base)
+        print(unique, "distinct native and pooled clips across", names, "event IDs")
         replay = json.loads((base / "cpu.json").read_bytes())
         if replay["freeze_sha256"] != lock_sha or set(replay["panels"]) != set(cohort.SPLITS[2:]):
             raise ValueError("CPU replay provenance mismatch")
