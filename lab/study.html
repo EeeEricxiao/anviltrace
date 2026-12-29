@@ -7,6 +7,7 @@
   <button class="border-button" id="study-retry" data-zh="重试" hidden>Retry</button>
 </div>
 <div id="evidence" hidden>
+  <p id="study-alert" hidden role="status" data-zh="链接中包含不可用的选项，已恢复默认比较。">This link contains an unavailable selection. Showing the default comparison.</p>
   <div class="research-controls">
     <label><span data-zh="评估样本">Population</span><select id="population"></select></label>
     <label><span data-zh="评分对象">Outcome</span><select id="outcome"></select></label>
@@ -40,6 +41,8 @@
     <a id="result-source" target="_blank" rel="noopener" data-zh="查看全部配对区间">All paired intervals</a>
     <a id="result-issues" target="_blank" rel="noopener" data-zh="逐次预报评分">Issue scores</a>
     <a href="https://github.com/EeeEricxiao/anviltrace/blob/main/study/EXTENSION.md" target="_blank" rel="noopener" data-zh="补充评测方案">Count and run protocol</a>
+    <button id="rare-echo" hidden data-zh="检查最高阈值的校准情况 · 219">Inspect rare hits · VIL ≥ 219</button>
+    <button class="muted-link" hidden data-study-link="overview" data-zh="分享本次比较">Link to comparison</button>
     <button id="result-reset" data-zh="恢复默认比较">Reset comparison</button>
   </div>
   <section class="panel" id="casebook" hidden>
@@ -51,7 +54,7 @@
         <button data-rank="2" data-zh="最大进步">Largest gain</button>
       </div>
     </div>
-    <p class="selection-rule" data-zh="这里固定比较主模型和去掉输运的模型，两者种子均为 4357。按整场 Brier 分数差值事后排序，每场选取差值最接近整场均值的预报。三个例子不能代表胜负比例。">This comparison always pairs the full model with the model trained without transport, both at seed 4357. Events are ranked after scoring by their Brier differences. Each issue has the difference closest to its event mean. The three examples cannot estimate win rates.</p>
+    <p class="selection-rule" data-zh="这里固定比较主模型和去掉输运的模型，两者种子均为 4357。按整场 Brier 分数差值事后排序，每场选取差值最接近整场均值的预报。三个例子不能代表胜负比例。">This comparison always pairs the full model with the model trained without transport, both at seed 4357. Events are ranked after scoring by their Brier differences. For each event we show the issue whose score difference is closest to that event’s mean. The three examples cannot estimate win rates.</p>
     <div class="case-header">
       <b id="case-name"></b>
       <span id="case-rank"></span>
@@ -74,7 +77,7 @@
       </div>
     </div>
     <div id="case-results" aria-live="polite"></div>
-    <p class="selection-rule"><span data-zh="差值为移除输运的分数减去主模型分数，正值表示主模型更好。整场取 3 次预报的平均，每次覆盖 6 个阈值和 12 个时刻。图示只取其中一组，使用未量化的概率计分。">Subtract the full model’s score from the score without transport. Positive values favor AnvilTrace. Each event averages three issues, each with six thresholds and twelve leads. The displayed slice uses a single combination scored before map rounding.</span> <a href="https://github.com/EeeEricxiao/anviltrace/blob/main/study/CASES.md" target="_blank" rel="noopener" data-zh="选例方法">Selection rules</a></p>
+    <p class="selection-rule"><span data-zh="差值为移除输运的分数减去主模型分数，正值表示主模型更好。整场取 3 次预报的平均，每次覆盖 6 个阈值和 12 个时刻。图示只取其中一组，使用未量化的概率计分。">Subtract the full model’s score from the score without transport. Positive values favor AnvilTrace. Each event averages three issues, each with six thresholds and twelve leads. The displayed slice uses a single combination scored before map rounding.</span> <a href="https://github.com/EeeEricxiao/anviltrace/blob/main/study/CASES.md" target="_blank" rel="noopener" data-zh="选例方法">Selection rules</a> <button class="muted-link" hidden data-study-link="casebook" data-zh="分享此格点">Link to cell</button></p>
   </section>
   <section class="panel" id="surface">
     <div class="research-heading">
@@ -101,7 +104,7 @@
         <button id="export-surface" class="muted-link" data-zh="下载 72 组数据 · CSV">All 72 cells · CSV</button>
       </div>
     </div>
-    <p data-zh="横轴为起报后的分钟数，纵轴为 VIL 编码阈值。选中任意色块可查看两个误差值和样本量。子组以符合条件的格点数为分母。" >Columns give minutes from issue. Rows give encoded VIL thresholds. Select a tile for both scores and its sample size. Subgroup means use the number of eligible cell forecasts.</p>
+    <p data-zh="横轴为起报后的分钟数，纵轴为 VIL 编码阈值。选中任意色块可查看两个误差值和样本量。子组以符合条件的格点数为分母。" >Columns give minutes from issue. Rows give encoded VIL thresholds. Select a tile for both scores and its sample size. Subgroup means use the number of eligible cell forecasts. <button class="muted-link" hidden data-study-link="surface" data-zh="分享所选阈值和时效">Link to tile</button></p>
   </section>
   <section id="calibration" class="panel">
     <div class="research-heading">
@@ -109,6 +112,15 @@
       <div class="bin-controls"><label><span data-zh="VIL 阈值">VIL threshold</span><select id="bin-level"></select></label><label><span data-zh="时效">Lead</span><select id="bin-lead"></select></label></div>
     </div>
     <p id="bin-context"></p>
+    <div class="bin-metrics" aria-live="polite">
+      <div id="bin-counts"></div>
+      <dl>
+        <div><dt data-zh="平均预测概率">Mean forecast</dt><dd id="bin-mean"></dd></div>
+        <div><dt data-zh="实测频率">Observed rate</dt><dd id="bin-observed"></dd></div>
+        <div><dt data-zh="预测与实测之比">Forecast / observed</dt><dd id="bin-ratio"></dd></div>
+        <div><dt data-zh="加权分箱误差">Mean absolute bin gap</dt><dd id="bin-gap"></dd></div>
+      </dl>
+    </div>
     <div class="bin-layout">
       <div class="bin-plot">
         <svg id="reliability" role="img" viewBox="0 0 380 296"></svg>
@@ -119,6 +131,7 @@
         <button id="export-bins" class="muted-link" data-zh="下载全部分箱 · CSV">All probability bins · CSV</button>
       </div>
     </div>
+    <p id="bin-description"><span data-zh="各区间预测与实测的差取绝对值，再按样本数加权平均，以百分点计。这个描述量取决于区间边界，实测次数为零时不显示比值。">Absolute gaps between forecasts and observed rates are averaged across bins by cell count, in percentage points (pp). The result depends on the bin edges. The ratio is undefined with no observed hits.</span> <button class="muted-link" hidden data-study-link="calibration" data-zh="分享校准图">Link to calibration</button></p>
     <p data-zh="每个点对应一个非空概率区间。虚线代表完全校准。位于虚线下方时，平均预测概率高于观测频率。格点之间存在相关性，不能用格点总量代替独立样本数。">Each point represents a nonempty bin. The dashed line indicates perfect calibration. Below the line, the average probability exceeds the observed frequency. Cell counts include correlated forecasts and cannot measure independent sample size.</p>
   </section>
 </div>

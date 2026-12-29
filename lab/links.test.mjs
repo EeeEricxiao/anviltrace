@@ -77,3 +77,100 @@ assert.throws(() =>
 );
 assert.equal(read("sample=0&mode=truth").state.mode, "by");
 console.log("432 public views round-trip. Malformed and local views excluded.");
+
+const controls = { calibrated: {}, "direct-4357": {} };
+const panel = {
+  scores: { first: controls, point: controls, time: { mixture: {} } },
+  reliability: { first: { calibrated: [] }, point: { calibrated: [] } },
+  surfaces: { first: {}, point: {} },
+  cases: [{}, {}, {}],
+};
+const report = {
+  panels: { test: panel, transfer: panel, validation: { ...panel, cases: [] } },
+  levels: views.levels,
+  probes: [5, 30, 60],
+  leads: Array.from({ length: 12 }, (_, i) => (i + 1) * 5),
+};
+const study = (q) => views.study(new URLSearchParams(q), report);
+const base = study("");
+assert.equal(base.state.tile, 35);
+const rare = study("panel=transfer&focus=calibration&level=219");
+assert.equal(rare.state.tile, 71);
+assert.equal(rare.focus, "calibration");
+for (const q of [
+  "panel=__proto__",
+  "panel=toString",
+  "outcome=constructor",
+  "reference=hasOwnProperty",
+  "reference=private",
+  "rank=max",
+  "panel=validation&focus=casebook",
+  "outcome=point&focus=casebook",
+  "level=219&level=219",
+  "px=96",
+  "py=3.5",
+  "lead=55",
+  "tile=72",
+  "hours=24",
+  "outcome=time&focus=surface",
+  "below=false",
+  "series=1&reference=direct-4357",
+  "focus=calibration&outcome=time",
+]) {
+  assert.deepEqual(study(q), { ...base, invalid: true }, q);
+}
+for (const q of [
+  "panel=test&rank=middle&px=0&py=95&focus=casebook&hours=16",
+  "panel=transfer&rank=high&level=219&lead=30&tile=20&focus=calibration&series=1",
+  "panel=validation&tile=13&below=1&focus=surface&outcome=point",
+  "panel=validation&outcome=time&reference=mixture",
+]) {
+  const a = study(q);
+  assert.equal(a.invalid, false, q);
+  const b = new URL(
+    views.studyLink(url, a.state, a.point, a.series, a.focus, true),
+  );
+  assert.equal(b.hash, "#study");
+  assert.equal(b.searchParams.get("lang"), "zh");
+  assert.equal(b.searchParams.has("ignored"), false);
+  assert.deepEqual(study(b.search), a);
+}
+for (const addr of ["file:///offline", "https://example.org//wrong.com"]) {
+  assert.throws(() =>
+    views.studyLink(
+      new URL(addr),
+      rare.state,
+      rare.point,
+      0,
+      rare.focus,
+      false,
+    ),
+  );
+}
+const { summarizeBins } = (await import("./study.js")).default;
+assert.deepEqual(summarizeBins([]), {
+  n: 0,
+  hits: 0,
+  mean: null,
+  observed: null,
+  ratio: null,
+  gap: null,
+});
+assert.deepEqual(summarizeBins([{ n: 2, h: 0, total: 0.5 }]), {
+  n: 2,
+  hits: 0,
+  mean: 0.25,
+  observed: 0,
+  ratio: null,
+  gap: 0.25,
+});
+assert.deepEqual(
+  summarizeBins([
+    { n: 1, h: 1, total: 0.25 },
+    { n: 3, h: 1, total: 1.75 },
+  ]),
+  { n: 4, hits: 2, mean: 0.5, observed: 0.5, ratio: 1, gap: 0.375 },
+);
+console.log(
+  "Study views round-trip. Weighted gaps, cancelling errors and empty bins checked.",
+);

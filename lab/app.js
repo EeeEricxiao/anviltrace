@@ -4,12 +4,17 @@
   const all = (s) => Array.from(document.querySelectorAll(s));
   const config = JSON.parse($("config").textContent);
   const qs = new URLSearchParams(location.search);
+  const studyRoute = location.hash === "#study";
   const levels = ViewsURL.levels;
   const pixels = Frames.pixels;
   const isCN = (qs.get("lang") || navigator.language)
     .toLowerCase()
     .startsWith("zh");
-  const { idx: initial, state, invalid } = ViewsURL.read(qs, config);
+  const {
+    idx: initial,
+    state,
+    invalid,
+  } = ViewsURL.read(studyRoute ? new URLSearchParams() : qs, config);
   $("view-alert").hidden = !invalid;
   $("dismiss-alert").onclick = () => {
     $("view-alert").hidden = true;
@@ -216,7 +221,7 @@
         : [12, 24, 36].map((v) => [v, timeAt(v)]);
     put($("origin"), origins, state.origin);
     $("origin").disabled = selection === -1;
-    $("archive").title = archiveName || "";
+    $("archive").title = config.cases[selection]?.id ?? archiveName;
     const group = config.cases[selection]?.panel;
     $("selection-note").hidden = !["test", "transfer"].includes(group);
     if (!$("selection-note").hidden) {
@@ -226,6 +231,8 @@
           : tr("Transfer", "迁移集");
       $("selection-note").textContent =
         population +
+        " · " +
+        config.cases[selection].id +
         tr(
           " · Chosen retrospectively by the event score difference between two models. See Study for the ranking.",
           " · 根据两个模型的整场误差差值事后选取。评估页可查看排名依据。",
@@ -712,23 +719,22 @@
     const source = selection === -1 ? "local" : config.cases[selection].id;
     return "anviltrace-" + source + "-" + state.origin;
   }
+  function showLink(url, study = false) {
+    $("view-link").value = url;
+    $("copy-status").textContent = "";
+    $("revisit-lab").hidden = study;
+    $("revisit-study").hidden = !study;
+    $("revisit").showModal();
+    $("view-link").focus();
+    $("view-link").select();
+  }
   function download(kind) {
     $("save").open = false;
     if (!answer || doneRate !== rate(state.method)) return;
     stop();
     const id = prefix();
     if (kind === "share") {
-      $("view-link").value = ViewsURL.link(
-        location,
-        config,
-        selection,
-        state,
-        cn,
-      );
-      $("copy-status").textContent = "";
-      $("revisit").showModal();
-      $("view-link").focus();
-      $("view-link").select();
+      showLink(ViewsURL.link(location, config, selection, state, cn));
       return;
     }
     if (kind === "historyFile") {
@@ -1265,7 +1271,14 @@
   window.addEventListener(
     "DOMContentLoaded",
     () => {
-      StudyView.setup(asset, save, config.studyBytes, replayCase);
+      StudyView.setup(
+        asset,
+        save,
+        config.studyBytes,
+        replayCase,
+        studyRoute ? qs : new URLSearchParams(),
+        showLink,
+      );
       parsed = true;
       tab();
     },

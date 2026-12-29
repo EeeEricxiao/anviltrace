@@ -93,7 +93,102 @@ const ViewsURL = (() => {
     url.hash = "lab";
     return url.href;
   }
+  // Only read the study route on first load. Options come from checked tables.
+  function study(query, report) {
+    let invalid = false;
+    function pick(key, values, fallback) {
+      const items = query.getAll(key);
+      if (items.length === 0) return fallback;
+      const value = values.find((v) => String(v) === items[0]);
+      if (items.length !== 1 || value === undefined) invalid = true;
+      return value ?? fallback;
+    }
+    const panelNames = Object.keys(report.panels);
+    const panel = pick("panel", panelNames, panelNames[0]);
+    const entry = report.panels[panel];
+    const task = pick("outcome", Object.keys(entry.scores), "first");
+    const options = Object.keys(entry.scores[task]);
+    const method = pick(
+      "reference",
+      options,
+      options.includes("calibrated") ? "calibrated" : options[0],
+    );
+    const level = pick("level", report.levels, 133);
+    const probe = pick("lead", report.probes, 60);
+    const n = report.leads.length;
+    const index =
+      report.levels.indexOf(level) * n + report.leads.indexOf(probe);
+    const focusable = ["overview"];
+    if (entry.reliability[task]) focusable.push("calibration");
+    if (entry.surfaces[task]) focusable.push("surface");
+    const ranks = ["low", "middle", "high"].slice(0, entry.cases.length);
+    if (task === "first" && ranks.length) focusable.push("casebook");
+    const rank = pick("rank", ranks, "low");
+    const coords = Array.from({ length: 96 }, (_, i) => i);
+    const state = {
+      panel,
+      task,
+      method,
+      hours: pick("hours", ["8", "16"], "8"),
+      below: !!pick("below", [0, 1], 0),
+      level,
+      probe,
+      tile: pick(
+        "tile",
+        Array.from({ length: n * report.levels.length }, (_, i) => i),
+        index,
+      ),
+      all: false,
+    };
+    const point = {
+      x: pick("px", coords, 48),
+      y: pick("py", coords, 48),
+      rank: Math.max(0, ranks.indexOf(rank)),
+    };
+    const series = pick(
+      "series",
+      entry.reliability[task]?.[method] ? [0, 1] : [0],
+      0,
+    );
+    const focus = pick("focus", focusable, "overview");
+    if (invalid)
+      return { ...study(new URLSearchParams(), report), invalid: true };
+    return { state, point, focus, series, invalid };
+  }
+  function studyLink(location, state, point, series, focus, cn) {
+    const url = new URL(location.pathname, location.origin);
+    if (
+      url.origin !== location.origin ||
+      !["https:", "http:"].includes(url.protocol)
+    )
+      throw new Error("Study links require the web edition");
+    const q = new URLSearchParams({
+      lang: cn ? "zh" : "en",
+      panel: state.panel,
+      outcome: state.task,
+      reference: state.method,
+      hours: state.hours,
+      focus,
+    });
+    if (state.task === "first" || state.task === "point") {
+      q.set("level", state.level);
+      q.set("lead", state.probe);
+      q.set("tile", state.tile);
+      if (state.below) q.set("below", "1");
+      if (series) q.set("series", "1");
+    }
+    if (state.task === "first" && state.panel !== "validation") {
+      q.set("rank", ["low", "middle", "high"][point.rank]);
+      q.set("px", point.x);
+      q.set("py", point.y);
+    }
+    url.search = q.toString();
+    url.hash = "study";
+    return url.href;
+  }
   return Object.freeze({
+    study,
+    studyLink,
     available,
     read,
     link,

@@ -61,7 +61,7 @@
           <button id="grid" data-zh="概率图 · NPY">Probability maps · NPY</button>
           <button id="historyFile" data-zh="模型输入 · AVH">Model input · AVH</button>
           <button id="image" data-zh="对照图 · PNG">Map pair · PNG</button>
-          <button id="share" data-zh="格点回放链接" hidden>Link to this view</button>
+          <button id="share" data-zh="当前视图链接" hidden>Link to this view</button>
         </div>
       </details>
     </div>
@@ -172,8 +172,9 @@
   <div class="foot-right"><a href="https://registry.opendata.aws/sevir/" target="_blank" rel="noopener">SEVIR</a><span>Veillette, Samsi &amp; Mattioli (2020)</span><span>MIT · 0.1.0</span></div>
 </footer>
 <dialog id="revisit" aria-labelledby="revisit-title">
-   <div class="dialog-head"><h2 id="revisit-title" data-zh="格点回放链接">Link to this view</h2><button id="cancel-revisit" class="icon-button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
-   <p data-zh="打开链接会重放同一条公开记录，并恢复所选格点、时刻、阈值和时间关系。">Open this link to replay the same public clip, cell, lead, threshold and rank settings.</p>
+   <div class="dialog-head"><h2 id="revisit-title" data-zh="当前视图链接">Link to this view</h2><button id="cancel-revisit" class="icon-button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+   <p id="revisit-study" hidden data-zh="打开链接会恢复评估页的样本、评分对象、对照方法和当前选区。">Open this link to restore the study panel, outcome, reference and selections.</p>
+    <p id="revisit-lab" data-zh="打开链接会重放同一条公开记录，并恢复所选格点、时刻、阈值和时间关系。">Open this link to replay the same public clip, cell, lead, threshold and rank settings.</p>
    <input id="view-link" aria-labelledby="revisit-title" readonly dir="ltr">
    <button id="copy-link" class="border-button" data-zh="复制链接">Copy link</button>
    <span id="copy-status" role="status"></span>

@@ -423,6 +423,8 @@ def illustrations(page, path, folder):
         page.locator("#case-open").click()
         ready(page, event=c["id"], origin=c["origin"], method="learned", lead=12)
         expect(page.locator("#selection-note")).to_be_visible()
+        expect(page.locator("#selection-note")).to_contain_text(c["id"])
+        expect(page.locator("#archive")).to_have_attribute("title", c["id"])
         expect(page.locator("#level")).to_have_value("2")
         expect(page.locator('[data-mode="by"]')).to_have_attribute("aria-pressed", "true")
         rows = list(csv.DictReader(io.StringIO(download(page, "csv").decode("ascii"))))
@@ -436,9 +438,33 @@ def illustrations(page, path, folder):
         layout(page)
 
 
+def check_calibration(page, panel, method):
+    path = ROOT / "study" / "records" / panel / "reliability.csv"
+    level = page.locator("#bin-level").input_value()
+    lead = page.locator("#bin-lead").input_value()
+    kind = page.locator("#outcome").input_value()
+    with path.open(encoding="ascii", newline="") as f:
+        rows = [
+            r
+            for r in csv.DictReader(f)
+            if (r["task"], r["level"], r["lead"], r["method"]) == (kind, level, lead, method)
+        ]
+    n = sum(int(r["n"]) for r in rows)
+    hits = sum(int(r["hits"]) for r in rows)
+    total = sum(float(r["forecast_sum"]) for r in rows)
+    gap = sum(abs(float(r["forecast_sum"]) - int(r["hits"])) for r in rows)
+    assert n and hits
+    expect(page.locator("#bin-counts")).to_contain_text(f"{hits:,} hits in {n:,}")
+    expect(page.locator("#bin-mean")).to_have_text(f"{100 * total / n:.3f}%")
+    expect(page.locator("#bin-observed")).to_have_text(f"{100 * hits / n:.3f}%")
+    expect(page.locator("#bin-ratio")).to_have_text(f"{total / hits:.2f}×")
+    expect(page.locator("#bin-gap")).to_have_text(f"{100 * gap / n:.3f} pp")
+
+
 def study_ui(page, folder):
     page.locator("[data-tab=study]").click()
     expect(page.locator("#evidence")).to_be_visible()
+    expect(page.locator("[data-study-link]:visible")).to_have_count(0)
     shot(page, folder, "study")
     page.locator("#language").click()
     shot(page, folder, "study-zh")
@@ -478,6 +504,15 @@ def study_ui(page, folder):
             assert page.locator("#casebook").is_visible() == (
                 name != "validation" and kind == "first"
             )
+        if name == "transfer":
+            page.locator("#rare-echo").click()
+            expect(page.locator("#surface-title")).to_contain_text("219")
+            check_calibration(page, name, "main-4357")
+            expect(page.locator("#bin-ratio")).to_have_text("2.14×")
+            if folder:
+                page.locator("#calibration").screenshot(path=folder / "rare.png")
+            page.locator("#bin-legend button").last.click()
+            check_calibration(page, name, "calibrated")
         if name != "validation":
             illustrations(page, path, folder)
         before = page.locator("#result-interval").inner_text()
@@ -553,9 +588,28 @@ def sizes(page, folder):
 
 
 def networked(page, url, seen):
-    page.goto(url + "?lang=en&ignored=omit#study")
+    cases = json.loads(page.locator("#config").text_content())["cases"]
+    name = "transfer" if len(cases) > 4 else "validation"
+    page.goto(url + f"?lang=en&ignored=omit&panel={name}&level=219&lead=60&focus=calibration#study")
     expect(page.locator("#study")).to_be_visible()
     expect(page.locator("#evidence")).to_be_visible()
+    expect(page.locator("#population")).to_have_value(name)
+    expect(page.locator("#bin-level")).to_have_value("219")
+    expect(page.locator("#calibration")).to_be_in_viewport()
+    check_calibration(page, name, "main-4357")
+    page.locator("#bin-legend button").last.click()
+    check_calibration(page, name, "calibrated")
+    page.locator("#below").check()
+    page.locator('[data-study-link="calibration"]').click()
+    expect(page.locator("#revisit-study")).to_be_visible()
+    link = page.locator("#view-link").input_value()
+    assert link.startswith(url + "?") and "ignored" not in link and link.endswith("#study")
+    assert seen == ["index.html", "study.avz"], seen
+    seen.clear()
+    page.goto(link)
+    expect(page.locator("#calibration")).to_be_in_viewport()
+    expect(page.locator("#below")).to_be_checked()
+    check_calibration(page, name, "calibrated")
     page.locator("[data-tab=method]").click()
     expect(page.locator("#method")).to_be_visible()
     assert seen == ["index.html", "study.avz"], seen
@@ -602,7 +656,15 @@ def networked(page, url, seen):
     cases = json.loads(page.locator("#config").text_content())["cases"]
     if len(cases) > 4:
         seen.clear()
-        page.goto(url + "?lang=en#study")
+        page.goto(url + "?lang=en&panel=__proto__&outcome=bad#study")
+        expect(page.locator("#study-alert")).to_be_visible()
+        expect(page.locator("#population")).to_have_value("test")
+        page.locator("#result-reset").click()
+        expect(page.locator("#study-alert")).to_be_hidden()
+        seen.clear()
+        page.goto(url + "?lang=en&panel=test&reference=direct-4357&rank=low&focus=casebook#study")
+        expect(page.locator("#casebook")).to_be_in_viewport()
+        expect(page.locator("#reference")).to_have_value("direct-4357")
         page.locator("#case-open").click()
         c = cases[4]
         ready(page, event=c["id"], origin=c["origin"], method="learned", lead=12)
@@ -620,19 +682,26 @@ def damaged(page, url, site):
         raw = (site / name).read_bytes()
         corrupt = bytes([raw[0] ^ 1]) + raw[1:]
 
-        def replace(route, *, payload=corrupt):
+        attempts = []
+
+        def replace(route, *, payload=corrupt, seen=attempts):
+            seen.append(route.request.url)
             route.fulfill(status=200, body=payload, content_type="application/octet-stream")
 
         page.route(url + name, replace, times=1)
         if name == "study.avz":
-            page.goto(url + "?lang=en#study")
+            # A hash-only transition retains the already verified table in memory.
+            # Force a fresh document to exercise a corrupt initial response.
+            page.goto(url + "?lang=en&check=study#study")
             expect(page.locator("#study-message")).to_contain_text(message)
             expect(page.locator("#evidence")).to_be_hidden()
             page.locator("#study-retry").click()
             expect(page.locator("#evidence")).to_be_visible()
+            assert attempts == [url + name]
             continue
-        page.goto(url + "?lang=en")
+        page.goto(url + "?lang=en&check=" + name)
         expect(page.locator("#reason")).to_contain_text(message)
+        assert attempts == [url + name]
         expect(page.locator("#grid")).to_be_disabled()
         page.locator("#retry").click()
         ready(page, event=FIRST)

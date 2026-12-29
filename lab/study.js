@@ -1,5 +1,28 @@
 /* Study tables are built from checked issue scores. No computation in this
    view changes the neural network or any fitted probabilities. */
+function summarizeBins(bins) {
+  let n = 0,
+    hits = 0,
+    total = 0,
+    absolute = 0;
+  for (const b of bins) {
+    n += b.n;
+    hits += b.h;
+    total += b.total;
+    absolute += Math.abs(b.total - b.h);
+  }
+  return {
+    n,
+    hits,
+    mean: n ? total / n : null,
+    observed: n ? hits / n : null,
+    ratio: hits ? total / hits : null,
+    gap: n ? absolute / n : null,
+  };
+}
+if (typeof module !== "undefined" && module.exports)
+  module.exports = { summarizeBins };
+
 const StudyView = (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -21,6 +44,7 @@ const StudyView = (() => {
     asset,
     save,
     replay,
+    initialQuery,
     byteLength;
   const tr = (en, zh) => (cn ? zh : en);
   const integer = (n) => n.toLocaleString("en-US");
@@ -147,6 +171,8 @@ const StudyView = (() => {
     ].filter((m) => scores[m]);
   }
   function choices() {
+    $("rare-echo").hidden =
+      state.panel !== "transfer" || state.task !== "first";
     const list = refs();
     if (!list.includes(state.method)) state.method = list[0];
     put(
@@ -582,6 +608,35 @@ const StudyView = (() => {
       }),
     );
     const { key, bins } = series[activeSeries];
+    const summary = summarizeBins(bins);
+    const fine = (p, suffix) =>
+      p == null
+        ? "—"
+        : (p > 0 && p < 0.000005 ? "<0.001" : (p * 100).toFixed(3)) + suffix;
+    $("bin-counts").textContent = tr(
+      label(key) +
+        " · " +
+        integer(summary.hits) +
+        " hits in " +
+        integer(summary.n) +
+        " cell forecasts",
+      label(key) +
+        " · " +
+        integer(summary.n) +
+        " 次格点预报中越线 " +
+        integer(summary.hits) +
+        " 次",
+    );
+    $("bin-mean").textContent = fine(summary.mean, "%");
+    $("bin-observed").textContent = fine(summary.observed, "%");
+    $("bin-ratio").textContent =
+      summary.ratio == null
+        ? "—"
+        : (summary.ratio > 0 && summary.ratio < 0.005
+            ? "<0.01"
+            : summary.ratio.toFixed(2)) + "×";
+    $("bin-gap").textContent = fine(summary.gap, tr(" pp", " 个百分点"));
+
     const table = el("table");
     table.append(
       el("caption", label(key) + " · " + tr("All cells", "全部格点")),
@@ -789,23 +844,38 @@ const StudyView = (() => {
     surface();
     calibration();
   }
-  function reset() {
-    Object.assign(probe, { x: 48, y: 48, rank: 0 });
-    Object.assign(state, {
-      panel: Object.keys(report.panels)[0],
-      task: "first",
-      method: "calibrated",
-      hours: "8",
-      below: false,
-      tile: 35,
-      level: 133,
-      probe: 60,
-      all: false,
-    });
-    activeSeries = 0;
-    render();
+  function jump(id) {
+    if (id === "overview" || $("study").hidden || $(id).hidden) return;
+    $(id).tabIndex = -1;
+    $(id).focus({ preventScroll: true });
+    $(id).scrollIntoView({ block: "start" });
   }
-  function setup(fetchAsset, downloadFile, bytes, replayCase) {
+  function reset(query = new URLSearchParams()) {
+    const view = ViewsURL.study(query, report);
+    Object.assign(probe, view.point);
+    Object.assign(state, view.state);
+    activeSeries = view.series;
+    $("study-alert").hidden = !view.invalid;
+    render();
+    return view.focus;
+  }
+  function setup(fetchAsset, downloadFile, bytes, replayCase, query, showLink) {
+    initialQuery = query;
+    for (const b of document.querySelectorAll("[data-study-link]")) {
+      b.hidden = !["https:", "http:"].includes(location.protocol);
+      b.onclick = () =>
+        showLink(
+          ViewsURL.studyLink(
+            location,
+            state,
+            probe,
+            activeSeries,
+            b.dataset.studyLink,
+            cn,
+          ),
+          true,
+        );
+    }
     replay = replayCase;
     asset = fetchAsset;
     save = downloadFile;
@@ -830,7 +900,14 @@ const StudyView = (() => {
       state.below = $("below").checked;
       surface();
     };
-    $("result-reset").onclick = reset;
+    $("result-reset").onclick = () => reset();
+    $("rare-echo").onclick = () => {
+      state.level = 219;
+      state.probe = 60;
+      activeSeries = 0;
+      selectTile(report.leads.length * report.levels.length - 1);
+      jump("calibration");
+    };
     $("bin-level").onchange = () => {
       state.level = Number($("bin-level").value);
       calibration();
@@ -875,9 +952,10 @@ const StudyView = (() => {
       clearTimeout(timer);
       busy = false;
     }
-    reset();
+    const focus = reset(initialQuery);
     $("study-pending").hidden = true;
     $("evidence").hidden = false;
+    jump(focus);
   }
   return Object.freeze({ setup, draw, open });
 })();
