@@ -1,0 +1,22 @@
+{
+  "cell_issues": 240,
+  "clips": 10,
+  "engine_sha256": "afb16b61b4afebf928b6aa821f248ba9db4ad2de57fb89300a4605a993fda449",
+  "freeze_sha256": "82b54c43343f6eb1838fdba1bea46a4cd956dd504198b36715cce131bb8f7b85",
+  "issues": 30,
+  "peak_js_sha256": "fdb6a358e1f6713374f114325831cba4a89b13653d70849bf5e94cade262a03a",
+  "results": {
+    "context": {
+      "entries": 97920,
+      "max_abs": 3.3306690738754696e-15
+    },
+    "demo": {
+      "entries": 97920,
+      "max_abs": 3.219646771412954e-15
+    },
+    "global": {
+      "entries": 97920,
+      "max_abs": 3.3306690738754696e-15
+    }
+  }
+}
