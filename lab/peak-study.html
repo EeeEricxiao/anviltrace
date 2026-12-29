@@ -1,0 +1,60 @@
+<div class="page-intro ps-head">
+  <a href="#peak" data-zh="← 返回峰值实验">← Back to the peak lab</a>
+  <h1 data-zh="峰值修正在不同时段表现如何？">When does the peak adjustment help?</h1>
+  <p data-zh="用 2018 年开发样本拟合，再分三个时段评估 2019 年的表现。主评测的峰值误差降低，5 至 8 月的误差反而升高。默认模型保持不变。">The 2018 fit reduced peak error in the primary comparison. From May through August it increased error. The original model remains the default.</p>
+</div>
+<div id="ps-pending" role="status"><span id="ps-message"></span> <button type="button" id="ps-retry" class="border-button" data-zh="重试" hidden>Retry</button></div>
+<div id="ps-ready" hidden>
+  <p class="alert" role="status" id="ps-invalid" data-zh="链接中的设置不可用，已显示主评测。" hidden>Unknown settings. Showing the primary comparison.</p>
+  <div class="research-controls ps-settings">
+    <label><span data-zh="比较方案">Comparison</span><select id="ps-pair"></select></label>
+    <label><span data-zh="误差指标">Outcome</span><select id="ps-score"></select></label>
+    <label><span data-zh="时间分组">Block width</span><select id="ps-gap"></select></label>
+    <label><span data-zh="单阈值与分箱">Level and bins</span><select id="ps-target"></select></label>
+  </div>
+  <div class="ps-actions">
+    <button type="button" id="ps-reset" class="muted-link" data-zh="恢复主评测">Reset to primary</button>
+    <div>
+      <button type="button" id="ps-share" class="border-button" hidden><svg class="icon"><use href="#i-link"/></svg><span data-zh="复制视图">Share view</span></button>
+      <button type="button" id="ps-export" class="border-button"><svg class="icon"><use href="#i-down"/></svg><span data-zh="导出比较">Export CSV</span></button>
+    </div>
+  </div>
+  <div class="ps-paired">
+    <section class="ps-card ps-forest">
+      <h2 data-zh="各时段误差相对降幅">Relative error reduction by period</h2>
+      <p id="ps-outcome"></p>
+      <div class="ps-domain" aria-hidden="true"><span id="ps-low"></span><span>0</span><span id="ps-high"></span></div>
+      <div id="ps-rows"></div>
+      <p data-zh="正值表示比较中排在前面的方案误差更低。横线是配对时间块重采样的 95% 区间。选择一行可查看该时段详情。">Positive values favor the first method. Lines show paired 95% block bootstrap intervals. Select a row for details.</p>
+    </section>
+    <section class="ps-detail ps-card" aria-live="polite">
+      <div class="ps-meta" id="ps-meta"></div>
+      <h2 id="ps-active"></h2>
+      <div class="ps-result" id="ps-result"></div>
+      <div class="ps-ci" id="ps-ci"></div>
+      <dl id="ps-values"></dl>
+      <p id="ps-facts"></p>
+    </section>
+  </div>
+  <section class="ps-card ps-probe">
+    <h2 id="ps-level-title"></h2>
+    <p id="ps-level-note"></p>
+    <div id="ps-table"></div>
+    <p id="ps-rare"></p>
+  </section>
+  <details class="ps-card ps-calibration">
+    <summary data-zh="按预测概率分箱核对实测频率">Check observed frequencies by forecast bin</summary>
+    <div class="ps-bin-controls">
+      <label><span data-zh="查看分箱">Bin by forecast</span> <select id="ps-method"></select></label>
+      <button type="button" id="ps-bins-csv" class="muted-link" data-zh="下载全部分箱">Download all bins</button>
+    </div>
+    <p id="ps-bins-note"></p>
+    <div id="ps-bins" tabindex="0" role="region" aria-labelledby="ps-bins-note"></div>
+  </details>
+  <section class="ps-reading">
+    <h2 data-zh="如何解读这次比较">Reading this comparison</h2>
+    <p data-zh="唯一主评测是 2019 年 1 至 4 月、历史状态修正对原模型、六个阈值的平均峰值误差、8 小时时间块。其余比较用于探索。9 月只有 15 个 8 小时时间块，且原始档案曾在前一项研究中下载。">The sole primary comparison is the history fit against the original model, January–April 2019, mean peak error, eight-hour blocks. Other comparisons are exploratory. September has only 15 eight-hour blocks. Its archive had already been downloaded for the earlier study.</p>
+    <p data-zh="同一片段的三次预报先取平均，再对时间接近的片段成组抽样 9,999 次。同组包含不同地点，按片段等权。区间反映已拟合模型在该样本上的不确定性。排除与既往样本时间接近的片段会改变天气构成，结果不代表任意地点的预报效果。">Each clip averages three issues. Nearby times form blocks across locations. We resample blocks 9,999 times and weight clips equally. Intervals condition on the fitted models. Excluding periods near earlier samples changes the weather mix and limits generalization.</p>
+    <p><a href="https://github.com/EeeEricxiao/anviltrace/tree/main/study/peak" target="_blank" rel="noopener" data-zh="评测方案、数据校验与复算步骤 ↗">Protocol, data checks and reproduction ↗</a></p>
+  </section>
+</div>

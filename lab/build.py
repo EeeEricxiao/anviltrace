@@ -16,6 +16,7 @@ from anviltrace.formats import split_case
 from anviltrace.predict import asset, manifest
 from study import casebook
 from study.peak import lock as peak_lock
+from study.peak import tables as peak_tables
 
 from . import export, fetch, report
 from .compile import ROOT
@@ -78,6 +79,9 @@ def build(module, examples, output, *, development=False):
     cases, files = inventory(module, examples, development=development)
     study = report.payload(development)
     files["study.avz"] = packed(study)
+    peak_study = b"" if development else peak_tables.payload()
+    if peak_study:
+        files["peak.avz"] = packed(peak_study)
     script = "\n".join(
         text(name)
         for name in [
@@ -89,6 +93,8 @@ def build(module, examples, output, *, development=False):
             "spells.js",
             "peak.js",
             "peak-view.js",
+            "peak-stats.js",
+            "peak-study.js",
             "study.js",
             "app.js",
         ]
@@ -104,6 +110,7 @@ def build(module, examples, output, *, development=False):
     correction = json.loads(correction_bytes)
     config = {
         "peakFit": source.digest(correction_bytes),
+        "peakStudyBytes": len(peak_study),
         "peak": {
             key: value["final"]["coefficients"] for key, value in correction["adjustments"].items()
         },
@@ -124,7 +131,13 @@ def build(module, examples, output, *, development=False):
     for key, value in (
         ("LOGO", icon),
         ("ICON", "data:image/svg+xml;base64," + b64(icon.encode())),
-        ("STYLE", text("style.css") + "\n" + text("study.css") + "\n" + text("peak.css")),
+        (
+            "STYLE",
+            "\n".join(
+                text(name) for name in ("style.css", "study.css", "peak.css", "peak-study.css")
+            ),
+        ),
+        ("PEAK_STUDY", text("peak-study.html")),
         ("PEAK", text("peak.html")),
         ("GUIDE", text("guide.html")),
         ("STUDY", text("study.html")),

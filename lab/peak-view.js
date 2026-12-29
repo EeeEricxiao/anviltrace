@@ -76,7 +76,7 @@ const PeakView = (() => {
       ),
       demo: tr(
         "Adjust the odds of reaching 219 by +60 min. Other paths keep unit weight.",
-        "手动调整一小时内达到 219 的轨迹权重，其余轨迹权重保持为 1。",
+        "只改变一小时内达到 219 的轨迹权重，其他轨迹保持原权重。",
       ),
     };
     put("pk-explain", text[setting.mode]);

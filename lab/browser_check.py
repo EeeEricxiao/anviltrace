@@ -21,7 +21,13 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "src" / "anviltrace" / "assets"
 CASES = json.loads((ROOT / "study" / "records" / "examples.json").read_bytes())
-ASSET_NAMES = {"engine.wasm", "network.avm", "study.avz", *(c["id"] + ".avz" for c in CASES)}
+ASSET_NAMES = {
+    "engine.wasm",
+    "network.avm",
+    "study.avz",
+    "peak.avz",
+    *(c["id"] + ".avz" for c in CASES),
+}
 for panel in ("test", "transfer"):
     examples = ROOT / "study" / "records" / panel / "examples.json"
     if examples.exists():
@@ -971,12 +977,125 @@ def peak_web(page, url, seen):
     expect(page.locator("#pk-end")).to_have_text("45.01%")
 
 
+def peak_evidence(page, folder):
+    page.locator("#ps-ready").wait_for()
+    expect(page.locator("#issue-tools")).to_be_hidden()
+    expect(page.locator("#ps-share")).to_be_hidden()
+    expect(page.locator("#ps-result")).to_have_text("+0.586%")
+    expect(page.locator("#ps-meta")).to_have_text("Primary comparison")
+    expect(page.locator("#ps-ci")).to_contain_text("+0.422% to +0.736%")
+    expect(page.locator("#ps-rows .better")).to_have_count(1)
+    expect(page.locator("#ps-rows .worse")).to_have_count(1)
+    expect(page.locator("#ps-rows .uncertain")).to_have_count(1)
+    expect(page.locator("#ps-values")).to_contain_text("778 / 0 / 375")
+    expect(page.locator("#ps-table")).to_contain_text("3.241×")
+    expect(page.locator("#ps-rare")).to_contain_text("226 clips")
+    shot(page, folder, "peak-results")
+    page.locator("#ps-gap").select_option("16")
+    expect(page.locator("#ps-meta")).to_have_text("Exploratory comparison")
+    expect(page.locator("#ps-ci")).to_contain_text("+0.416% to +0.745%")
+    page.locator("#ps-reset").click()
+    page.locator("[data-period=may-aug]").click()
+    expect(page.locator("#ps-result")).to_have_text("−0.214%")
+    expect(page.locator("#ps-table")).to_contain_text("0.620×")
+    page.locator("#ps-score").select_option("level")
+    expect(page.locator("#ps-result")).to_have_text("−6.968%")
+    page.locator("[data-period=sep]").press("Enter")
+    expect(page.locator("#ps-result")).to_have_text("−8.164%")
+    expect(page.locator("#ps-rare")).to_contain_text("zero probability")
+    page.locator(".ps-calibration summary").click()
+    page.locator("#ps-target").select_option("74")
+    page.locator("#ps-method").select_option("raw")
+    page.locator("#ps-pair").select_option("context-vs-global")
+    page.locator("#ps-score").select_option("peak")
+    expect(page.locator("#ps-result")).to_have_text("+0.473%")
+    expect(page.locator("#ps-bins-note")).to_contain_text("VIL ≥ 74")
+    assert page.locator("#ps-bins tbody tr").count() > 10
+    for button, count in (("ps-export", 180), ("ps-bins-csv", 486)):
+        with page.expect_download() as request:
+            page.locator("#" + button).click()
+        file = request.value
+        assert not file.failure()
+        rows = list(csv.DictReader(io.StringIO(file.path().read_bytes().decode("ascii"))))
+        file.delete()
+        assert len(rows) == count
+        if button == "ps-export":
+            primary = [r for r in rows if r["primary"] == "1"]
+            assert len(primary) == 1 and primary[0]["period"] == "jan-apr"
+            assert abs(float(primary[0]["skill_pct"]) - 0.5860582198685402) < 1e-10
+        else:
+            assert all(r["period"] == "sep" for r in rows)
+            assert sum(int(r["cells"]) for r in rows) == 8183808 * 18
+    for w in (1366, 962, 820, 641, 620, 390, 320, 300):
+        page.set_viewport_size({"width": w, "height": 844})
+        for lang in ("zh-CN", "en"):
+            page.locator("#language").click()
+            expect(page.locator("html")).to_have_attribute("lang", lang)
+            layout(page)
+            assert (
+                page.evaluate("""() => Array.from(document.querySelectorAll(
+              "#ps-ready :is(table,button,dd,div)")).every(el=>el.scrollWidth<=el.clientWidth+2)""")
+            ), (lang, w)
+            if w == 390 and lang == "zh-CN":
+                shot(page, folder, "peak-results-mobile")
+    page.set_viewport_size({"width": 1440, "height": 960})
+    page.locator("#ps-reset").click()
+    expect(page.locator("#ps-target")).to_have_value("219")
+    expect(page.locator("#ps-result")).to_have_text("+0.586%")
+    expect(page.locator("#ps-method")).to_be_hidden()
+
+
+def peak_evidence_link(page, url, seen):
+    seen.clear()
+    page.goto(
+        url
+        + "?lang=zh&event=omit&score=level&period=may-aug&gap=16&target=181&pair=context-vs-global&bin=raw&expanded=1#peak-study"
+    )
+    expect(page.locator("#ps-ready")).to_be_visible()
+    expect(page.locator("#ps-method")).to_have_value("raw")
+    expect(page.locator("#ps-level-title")).to_contain_text("5 至 8 月")
+    expect(page.locator("#ps-bins-note")).to_contain_text("VIL ≥ 181")
+    expect(page.locator("#ps-score")).to_have_value("level")
+    expect(page.locator("#ps-gap")).to_have_value("16")
+    page.locator("#ps-target").select_option("219")
+    page.locator("#ps-pair").select_option("context-vs-raw")
+    page.locator("#ps-gap").select_option("8")
+    expect(page.locator("#ps-result")).to_have_text("−6.968%")
+    page.locator("#ps-share").click()
+    link = page.locator("#view-link").input_value()
+    assert link.startswith(url + "?") and link.endswith("#peak-study") and "omit" not in link
+    assert seen == ["index.html", "peak.avz"], seen
+    seen.clear()
+    page.goto(link)
+    expect(page.locator("#ps-result")).to_have_text("−6.968%")
+    expect(page.locator("#ps-method")).to_be_visible()
+    expect(page.locator("#ps-method")).to_have_value("raw")
+    assert seen == ["index.html", "peak.avz"], seen
+    seen.clear()
+    page.goto(url + "?lang=en&pair=__proto__&score=first&target=16&target=219#peak-study")
+    expect(page.locator("#ps-invalid")).to_be_visible()
+    expect(page.locator("#ps-result")).to_have_text("+0.586%")
+    page.locator("#ps-reset").click()
+    expect(page.locator("#ps-invalid")).to_be_hidden()
+    page.locator(".ps-head a").click()
+    ready(page, event=FIRST)
+    expect(page.locator("#peak-ready")).to_be_visible()
+    page.locator("#peak a[href='#peak-study']").click()
+    expect(page.locator("#ps-ready")).to_be_visible()
+    assert sorted(seen) == sorted(
+        ["index.html", "peak.avz", "network.avm", "engine.wasm", FIRST + ".avz"]
+    ), seen
+
+
 def damaged(page, url, site):
     for name, message in [
         ("study.avz", "Unable to verify"),
+        ("peak.avz", "Could not verify"),
         (FIRST + ".avz", "verify the clip"),
         ("network.avm", "Local inference failed"),
     ]:
+        if name == "peak.avz" and not (site / name).exists():
+            continue
         raw = (site / name).read_bytes()
         corrupt = bytes([raw[0] ^ 1]) + raw[1:]
 
@@ -987,6 +1106,14 @@ def damaged(page, url, site):
             route.fulfill(status=200, body=payload, content_type="application/octet-stream")
 
         page.route(url + name, replace, times=1)
+        if name == "peak.avz":
+            page.goto(url + "?lang=en&check=peak#peak-study")
+            expect(page.locator("#ps-message")).to_contain_text(message)
+            expect(page.locator("#ps-ready")).to_be_hidden()
+            page.locator("#ps-retry").click()
+            expect(page.locator("#ps-ready")).to_be_visible()
+            assert attempts == [url + name]
+            continue
         if name == "study.avz":
             # A hash-only transition retains the already verified table in memory.
             # Force a fresh document to exercise a corrupt initial response.
@@ -1047,11 +1174,20 @@ def run(p, engine, build, folder):
             local_data(page, initial)
             study_ui(page, folder)
             sizes(page, folder)
+            if page.evaluate(
+                "JSON.parse(document.getElementById('config').textContent).peakStudyBytes"
+            ):
+                page.goto((build / "AnvilTrace.html").resolve().as_uri() + "?lang=en#peak-study")
+                peak_evidence(page, folder)
             assert not seen, seen
             assert not errors, errors
             print("Offline inference, exports, uploads and mobile checks passed", flush=True)
             networked(page, url, seen)
             peak_web(page, url, seen)
+            if page.evaluate(
+                "JSON.parse(document.getElementById('config').textContent).peakStudyBytes"
+            ):
+                peak_evidence_link(page, url, seen)
             damaged(page, url, build / "site")
             assert not errors, errors
             print(

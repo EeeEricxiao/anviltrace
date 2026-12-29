@@ -4,7 +4,10 @@
   const all = (s) => Array.from(document.querySelectorAll(s));
   const config = JSON.parse($("config").textContent);
   const qs = new URLSearchParams(location.search);
-  const studyRoute = location.hash === "#study";
+  const peakStudyRoute = location.hash === "#peak-study";
+  const studyRoute = location.hash === "#study" || peakStudyRoute;
+  if (!config.peakStudyBytes)
+    for (const item of all("[data-ps-link]")) item.hidden = true;
   const levels = ViewsURL.levels;
   const pixels = Frames.pixels;
   const isCN = (qs.get("lang") || navigator.language)
@@ -162,13 +165,20 @@
     if (lastError) showError(lastError);
     sync();
     StudyView.draw(cn);
+    PeakStudy.draw(cn);
   }
   function tab() {
-    const section = ["study", "method", "peak"].includes(location.hash.slice(1))
-      ? location.hash.slice(1)
-      : "lab";
+    const section =
+      location.hash === "#peak-study"
+        ? config.peakStudyBytes
+          ? "peak-study"
+          : "study"
+        : ["study", "method", "peak"].includes(location.hash.slice(1))
+          ? location.hash.slice(1)
+          : "lab";
     for (const a of all("[data-tab]")) {
-      if (a.dataset.tab === section) a.setAttribute("aria-current", "page");
+      if (a.dataset.tab === (section === "peak-study" ? "peak" : section))
+        a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     }
     for (const page of all("[data-page]"))
@@ -181,6 +191,7 @@
     $("save").hidden = section !== "lab";
     $("save").open = false;
     if (parsed && section === "study") StudyView.open();
+    if (parsed && section === "peak-study") PeakStudy.open();
     if (section !== "lab") stop();
     if (issuePage && parsed && !started) {
       started = true;
@@ -1322,8 +1333,12 @@
         save,
         config.studyBytes,
         replayCase,
-        studyRoute ? qs : new URLSearchParams(),
+        studyRoute && !peakStudyRoute ? qs : new URLSearchParams(),
         showLink,
+      );
+      PeakStudy.setup(
+        { asset, save, config, share: (url) => showLink(url, true) },
+        peakStudyRoute ? qs : new URLSearchParams(),
       );
       parsed = true;
       tab();
