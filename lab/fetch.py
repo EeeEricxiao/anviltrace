@@ -5,13 +5,14 @@ from __future__ import annotations
 import argparse
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import numpy as np
 
 from anviltrace import source
-from anviltrace.formats import pool, split_case
+from anviltrace.formats import FEATURES, FRAMES, SIDE, pool, split_case
 
 CASES = Path(__file__).resolve().parents[1] / "study" / "records" / "examples.json"
 
@@ -74,30 +75,54 @@ def records(*, development=False):
     return values
 
 
-def restore(output, *, development=False, root=None):
+def get_clip(spec, root):
+    shard = source.ALL[spec["shard"] - 1]
+    pos = source.HEAD + spec["index"] * source.RECORD
+    if root is None:
+        raw = source.fetch("data/" + shard.key, shard.etag, shard.length, pos, pos + source.RECORD)
+    else:
+        raw = source.hwc(source.decode(source.record(root, shard, spec["index"])))
+    if source.digest(raw) != spec["raw"]:
+        raise ValueError(f"unexpected native record {spec['id']}")
+    scans = np.frombuffer(raw, dtype=np.uint8).reshape(source.SIZE, source.SIZE, source.FRAMES)
+    return pool(scans.transpose(2, 0, 1))
+
+
+def restore_case(spec, output, root, refresh):
+    history = output / (spec["id"] + ".avh")
+    full = output / (spec["id"] + ".avc")
+    cached = full.exists() and not refresh
+    if cached:
+        shape = (FRAMES, FEATURES, SIDE, SIDE)
+        if full.stat().st_size != int(np.prod(shape)):
+            raise ValueError(f"unexpected cached size {full}")
+        clip = np.frombuffer(full.read_bytes(), dtype=np.uint8).reshape(shape)
+    else:
+        clip = get_clip(spec, root)
+    x, y = split_case(clip, spec["origin"])
+    for field, arr in [("clip", clip), ("history", x), ("future", y)]:
+        if source.digest(arr.tobytes()) != spec[field]:
+            raise ValueError(f"unexpected {field} for {spec['id']}")
+    # Write the complete clip first so a retry can reconstruct a missing history.
+    source.write(full, clip.tobytes())
+    source.write(history, x.tobytes())
+    return "checked" if cached else "restored"
+
+
+def restore(output, *, development=False, root=None, workers=3, refresh=False):
+    if not 1 <= workers <= 4:
+        raise ValueError("expected one to four workers")
     cases = records(development=development)
-    for spec in cases:
-        shard = source.ALL[spec["shard"] - 1]
-        pos = source.HEAD + spec["index"] * source.RECORD
-        if root is None:
-            raw = source.fetch(
-                "data/" + shard.key, shard.etag, shard.length, pos, pos + source.RECORD
-            )
-        else:
-            raw = source.hwc(source.decode(source.record(root, shard, spec["index"])))
-        if source.digest(raw) != spec["raw"]:
-            raise ValueError("unexpected native record")
-        scans = np.frombuffer(raw, dtype=np.uint8).reshape(source.SIZE, source.SIZE, source.FRAMES)
-        clip = pool(scans.transpose(2, 0, 1))
-        x, y = split_case(clip, spec["origin"])
-        for field, arr in [("history", x), ("future", y), ("clip", clip)]:
-            if source.digest(arr.tobytes()) != spec[field]:
-                raise ValueError(f"unexpected {field}")
-        source.write(output / (spec["id"] + ".avh"), x.tobytes())
-        source.write(output / (spec["id"] + ".avc"), clip.tobytes())
-        print(spec["id"], spec["clip"], flush=True)
     meta = (json.dumps(cases, sort_keys=True, indent=2, allow_nan=False) + "\n").encode("ascii")
-    source.write(output / "examples.json", meta)
+    index = output / "examples.json"
+    if index.exists() and (index.stat().st_size != len(meta) or index.read_bytes() != meta):
+        raise ValueError("example inventory differs, choose a fresh directory")
+    with ThreadPoolExecutor(max_workers=workers) as pool_:
+        jobs = {pool_.submit(restore_case, s, output, root, refresh): s for s in cases}
+        for job in as_completed(jobs):
+            spec = jobs[job]
+            print(job.result(), spec["id"], spec["clip"], flush=True)
+    source.write(index, meta)
 
 
 def main():
@@ -105,8 +130,20 @@ def main():
     p.add_argument("output", type=Path)
     p.add_argument("--root", type=Path, help="use the local raw event cache without network access")
     p.add_argument("--development", action="store_true", help="only the four validation examples")
+    p.add_argument(
+        "--workers", type=int, choices=range(1, 5), default=3, help="parallel records (default 3)"
+    )
+    p.add_argument(
+        "--refresh", action="store_true", help="verify cached clips against fresh source records"
+    )
     args = p.parse_args()
-    restore(args.output, development=args.development, root=args.root)
+    restore(
+        args.output,
+        development=args.development,
+        root=args.root,
+        workers=args.workers,
+        refresh=args.refresh,
+    )
 
 
 if __name__ == "__main__":
