@@ -348,12 +348,20 @@ def local_data(page, initial):
     invalid = x.copy()
     invalid[0, :, 0, 0] = [2, 3]
     f = io.BytesIO()
-    np.save(f, np.asfortranarray(x))
+    np.save(f, np.asarray(x, dtype=np.int8))
+    native = np.random.default_rng(101).integers(0, 255, (13, 384, 384), dtype=np.uint8)
+    native[0, :4, :4] = 0
+    native[0, 0, 1] = 8
+    native_missing = native.copy()
+    native_missing[-1, -1, -1] = 255
+    broken = io.BytesIO()
+    np.save(broken, native_missing)
     for name, bad, msg in [
         ("short.avh", INITIAL[:-1], "Wrong size"),
         ("missing.avh", b"\xff" + INITIAL[1:], "Missing values"),
         ("mean.avh", invalid.tobytes(), "Missing values"),
-        ("order.npy", f.getvalue(), "Use AVH"),
+        ("dtype.npy", f.getvalue(), "Use AVH"),
+        ("native-missing.npy", broken.getvalue(), "Missing values"),
     ]:
         upload(page, name, bad)
         expect(page.locator("#file-error")).to_contain_text(msg)
@@ -373,13 +381,20 @@ def local_data(page, initial):
     np.testing.assert_array_equal(maps(page), initial)
     rows = list(csv.DictReader(io.StringIO(download(page, "csv").decode("ascii"))))
     assert all(r["observed_hit"] == "" for r in rows)
-    npy = io.BytesIO()
-    np.save(npy, x)
-    page.locator("#openFile").click()
-    upload(page, "local.npy", npy.getvalue())
-    expect(page.locator("#open")).to_be_hidden()
-    ready(page, event="local")
-    assert download(page, "historyFile") == INITIAL
+    tiles = native.reshape(13, 96, 4, 96, 4)
+    pooled = np.stack([tiles.max((2, 4)), np.floor(tiles.mean((2, 4)) + 0.5)], axis=1).astype(
+        np.uint8
+    )
+    assert pooled[0, 1, 0, 0] == 1
+    for values, expected in [(x, INITIAL), (native, pooled.tobytes())]:
+        for data, version in [(values, (1, 0)), (np.asfortranarray(values), (2, 0))]:
+            npy = io.BytesIO()
+            np.lib.format.write_array(npy, data, version=version, allow_pickle=False)
+            page.locator("#openFile").click()
+            upload(page, "local.npy", npy.getvalue())
+            expect(page.locator("#open")).to_be_hidden()
+            ready(page, event="local")
+            assert download(page, "historyFile") == expected
     page.locator("#archive").select_option("0")
     ready(page, event=FIRST)
     expect(page.locator("#actual-value")).to_have_text("+10 min")

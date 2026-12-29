@@ -888,16 +888,16 @@
     } catch (e) {
       const errors = {
         size: [
-          "Wrong size. The file must contain exactly 13 pooled scans.",
-          "文件大小有误，只能导入恰好 13 帧汇总数据。",
+          "Wrong size. The file must contain exactly 13 scans.",
+          "文件大小有误，只能导入恰好 13 帧数据。",
         ],
         values: [
           "Missing values or invalid peak and mean pairs.",
           "数据缺失，或存在均值高于峰值的格点。",
         ],
         format: [
-          "Use AVH or a standard NumPy C-order uint8 history.",
-          "请使用 AVH 或标准 NumPy C 顺序 uint8 历史帧。",
+          "Use AVH or a standard NumPy uint8 history.",
+          "请使用 AVH 或标准 NumPy uint8 历史帧。",
         ],
       };
       if (index === fileToken)

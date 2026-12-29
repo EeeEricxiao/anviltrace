@@ -182,7 +182,7 @@
   <div class="dialog-head"><h2 data-zh="导入历史帧">Open history</h2><button id="cancel-open" class="icon-button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
   <p data-zh="选择 13 帧已汇总的雷达数据。文件只在这个页面内处理，不上传。">Choose 13 pooled radar scans. Your file stays on this device.</p>
   <input type="file" id="user-file" accept=".avh,.npy">
-  <p data-zh="支持 239,616 字节的 AVH，或 C 顺序的 uint8 NPY，形状为 [13, 2, 96, 96]。每个时刻包含最大值和均值，编码 255 表示缺测，不予接受。">Use a 239,616-byte AVH file or C-order uint8 NPY shaped [13, 2, 96, 96]. Each scan contains a peak and a mean. Missing code 255 is rejected.</p>
+  <p data-zh="支持 239,616 字节的 AVH，或 uint8 NPY 原始扫描 [13, 384, 384] 和汇总帧 [13, 2, 96, 96]。按时间从早到晚排列。原始帧在本地计算 4 × 4 区域的最大值与均值。缺测编码 255 不予接受。">Choose a 239,616-byte AVH or a uint8 NPY with native scans [13, 384, 384] or pooled frames [13, 2, 96, 96], oldest first. Each native 4 × 4 tile becomes a peak and a mean here on your device. Missing code 255 is rejected.</p>
   <button id="sample-download" class="muted-link" data-zh="下载示例输入">Download sample input</button>
   <div role="alert" id="file-error"></div>
 </dialog>

@@ -1,15 +1,43 @@
-/* The browser accepts one unambiguous pooled layout. Never evaluate NPY text. */
+/* Accept two fixed uint8 shapes. Never evaluate NPY text. */
 const Frames = (() => {
   "use strict";
   const pixels = 96 * 96;
   const length = pixels * 26;
-  const maxBytes = length + 4096;
+  const nativeBytes = 13 * 384 * 384;
+  const maxBytes = nativeBytes + 4096;
+
+  function reduce(raw, fortran) {
+    const out = new Uint8Array(length);
+    // Accumulate the native pixels directly. No full-size float copy.
+    const dt = fortran ? 1 : 384 * 384;
+    const dy = fortran ? 13 : 384;
+    const dx = fortran ? 13 * 384 : 1;
+    for (let t = 0; t < 13; t++)
+      for (let y = 0; y < 96; y++)
+        for (let x = 0; x < 96; x++) {
+          const i = 2 * t * pixels + y * 96 + x;
+          const start = t * dt + 4 * (y * dy + x * dx);
+          let sum = 0,
+            peak = 0;
+          for (let a = 0; a < 4; a++)
+            for (let b = 0; b < 4; b++) {
+              const value = raw[start + a * dy + b * dx];
+              peak = Math.max(peak, value);
+              sum += value;
+            }
+          if (peak === 255) throw new Error("values");
+          out[i] = peak;
+          out[i + pixels] = (sum + 8) >> 4;
+        }
+    return out;
+  }
+
   function read(bytes, extension) {
     if (!(bytes instanceof Uint8Array) || bytes.length > maxBytes)
       throw new Error("size");
-    let x;
-    if (extension === "avh") x = bytes;
-    else if (extension === "npy") {
+    let x = bytes;
+    let fortran = false;
+    if (extension === "npy") {
       const magic = [147, 78, 85, 77, 80, 89];
       if (
         bytes.length < 12 ||
@@ -18,36 +46,54 @@ const Frames = (() => {
         ![1, 2].includes(bytes[6])
       )
         throw new Error("format");
-      const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+      const header = new DataView(
+        bytes.buffer,
+        bytes.byteOffset,
+        bytes.byteLength,
+      );
       const start = bytes[6] === 1 ? 10 : 12;
       const n =
         start === 10 ? header.getUint16(8, true) : header.getUint32(8, true);
       if (
-        start + n + length !== bytes.length ||
         n < 1 ||
+        start + n > 4096 ||
+        start + n >= bytes.length ||
         bytes[start + n - 1] !== 10
       )
         throw new Error("size");
       const text = new TextDecoder("utf-8", { fatal: true }).decode(
         bytes.subarray(start, start + n),
       );
-      // NumPy's standard v1/v2 writers sort dictionary keys lexically.
-      if (
-        !/^\{\s*'descr'\s*:\s*'\|u1'\s*,\s*'fortran_order'\s*:\s*False\s*,\s*'shape'\s*:\s*\(\s*13\s*,\s*2\s*,\s*96\s*,\s*96\s*,?\s*\)\s*,?\s*\}\s*$/.test(
+      // Both storage orders produced by NumPy's v1/v2 array writer.
+      const match =
+        /^\{\s*'descr'\s*:\s*'\|u1'\s*,\s*'fortran_order'\s*:\s*(True|False)\s*,\s*'shape'\s*:\s*\(\s*13\s*,\s*(384\s*,\s*384|2\s*,\s*96\s*,\s*96)\s*,?\s*\)\s*,?\s*\}\s*$/.exec(
           text,
-        )
-      )
-        throw new Error("format");
+        );
+      if (!match) throw new Error("format");
+      fortran = match[1] === "True";
       x = bytes.subarray(start + n);
-    } else throw new Error("format");
+      if (match[2].startsWith("384")) {
+        if (x.length !== nativeBytes) throw new Error("size");
+        return reduce(x, fortran);
+      }
+    } else if (extension !== "avh") throw new Error("format");
     if (x.length !== length) throw new Error("size");
+    const out = new Uint8Array(length);
+    if (fortran) {
+      for (let t = 0; t < 13; t++)
+        for (let c = 0; c < 2; c++)
+          for (let y = 0; y < 96; y++)
+            for (let col = 0; col < 96; col++)
+              out[(2 * t + c) * pixels + y * 96 + col] =
+                x[t + 13 * (c + 2 * (y + 96 * col))];
+    } else out.set(x);
     for (let i = 0; i < 13; i++)
       for (let j = 0; j < pixels; j++) {
         const idx = i * 2 * pixels + j;
-        if (x[idx] === 255 || x[idx] < x[idx + pixels])
+        if (out[idx] === 255 || out[idx] < out[idx + pixels])
           throw new Error("values");
       }
-    return x.slice();
+    return out;
   }
   function maps(point, cdf) {
     if (point.length !== 72 * pixels || cdf.length !== point.length)

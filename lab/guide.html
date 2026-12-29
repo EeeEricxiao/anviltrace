@@ -41,7 +41,7 @@
 <section class="panel">
   <h2 data-zh="在本机复核">Check a forecast locally</h2>
   <p data-zh="导出的 AVH 按时间、通道、行、列存放原始字节。使用“导入历史帧”重新加载，或交给 Python 命令行。概率图 NPY 的形状为 [2, 12, 6, 96, 96]，第一组是瞬时概率，第二组是当前时间假设下的累计概率。">An AVH file contains raw pooled bytes in time, channel, row, column order. Load it here or use the Python CLI. The exported NPY holds [2, 12, 6, 96, 96] float32 maps, first single-scan probabilities, then cumulative probabilities under your selected assumption.</p>
-  <p data-zh="四段示例来自验证集。每类按起报时编码达到 160 的格点数排列，取约第 75 百分位。实测未来帧只用于复核，不会传给推理线程。">Each of four validation examples is near the 75th percentile of current coverage at code 160 within its event group. Recorded future scans are kept out of the inference worker.</p>
+  <p data-zh="前四段示例来自验证集，每类取起报时编码达到 160 的格点数约第 75 百分位。评估页的测试与迁移示例按整场误差差值事后选取。实测未来帧只用于复核，不会传给推理线程。">The first four examples are near the 75th percentile of current coverage at code 160 in their validation group. Study examples from the test and transfer panels use a retrospective ranking by event loss difference. Recorded future scans stay out of the inference worker.</p>
   <p><a href="https://github.com/EeeEricxiao/anviltrace/blob/main/docs/rank.md" data-zh="概率推导" target="_blank" rel="noopener">Probability derivation</a> · <a href="https://github.com/EeeEricxiao/anviltrace/blob/main/DATA.md" data-zh="数据来源" target="_blank" rel="noopener">Data credits</a></p>
 </section>
 </div>
