@@ -11,6 +11,7 @@ Use a fresh Python environment. The examples here use Python 3.12.
 ```sh
 python -m pip install numpy==2.4.6
 python -m study.audit
+python -m study.readout
 ```
 
 The audit reconstructs the chronological groups, checks every paired comparison against the issue records, and cross-checks surfaces, probability bins, count forecasts and the selected cases. It also compares the recorded refit and runtime checks with the frozen inputs. The command verifies consistency. It cannot prove who ran the experiment, establish the provenance of radar observations by itself or execute a training job.
@@ -22,6 +23,8 @@ The audit reconstructs the chronological groups, checks every paired comparison 
 | How did the runs evolve? | [Loss curves](records/curves.csv), including a fixed 128-event monitor |
 | Which issue, method and threshold contributed? | [Validation](records/validation), [storm test](records/test), [transfer](records/transfer) |
 | Can I inspect the runs without the GPU? | [Repeated fits](records/reproduction.json), [exact rerun](records/rescore.json), [timing samples](records/benchmark.json), [installed API check](records/deployment.json) |
+
+The second command recomputes the published [numerical appendix](../docs/tables.md) and [interval plot](../docs/figures/effects.svg) directly from the tables. It exits with an error if either file is stale. To regenerate both outputs after an intentional reporting change, use `python -m study.readout --write`.
 
 Each split has five core files. `cases.csv` has one row per issue and one column per score. `comparison.csv` contains event-level contrasts at both cluster widths. `surfaces.csv` gives totals for all cells and for cells below threshold at issue. `reliability.csv` contains probability-bin totals. `summary.json` ties the files to their input hashes. Supplementary tables live under `duration/`. The `cpu.json` and `web.json` receipts compare separate inference and scoring paths with the recorded issue scores.
 

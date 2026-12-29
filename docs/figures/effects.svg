@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 626" role="img" aria-labelledby="title desc">
+<title id="title">Relative reduction in cumulative Brier score</title>
+<desc id="desc">Paired 95 percent intervals for seven references on two retrospective panels. The no-transport interval includes zero on the storm test. The mixture beats the primary model in both panels.</desc>
+<rect width="1060" height="626" rx="22" fill="#f7f9fb"/>
+<g font-family="Inter,Segoe UI,Arial,sans-serif" fill="#182731" font-size="16">
+<text x="32.00" y="42" font-size="25" font-weight="700">How the reference changes the result</text>
+<text x="32.00" y="72" fill="#526570">Reduction in cumulative Brier score  ·  95% paired intervals</text>
+<circle cx="804.00" cy="66" r="5" fill="#006e60"/>
+<text x="816.00" y="72" fill="#006e60" font-weight="600">Storm test</text>
+<path d="M923.00 60 l6 6 -6 6 -6 -6 Z" fill="#7052b2"/>
+<text x="935.00" y="72" fill="#7052b2" font-weight="600">Transfer</text>
+<text x="32.00" y="113" font-size="13" fill="#526570" font-weight="700" letter-spacing="1">REFERENCE</text>
+<text x="272.00" y="113" text-anchor="middle" fill="#526570" font-size="14">0%</text>
+<path d="M272.00 125 L272.00 279" stroke="#82949b" stroke-width="2"/>
+<text x="393.00" y="113" text-anchor="middle" fill="#526570" font-size="14">5%</text>
+<path d="M393.00 125 L393.00 279" stroke="#dbe3e7" stroke-width="1"/>
+<text x="514.00" y="113" text-anchor="middle" fill="#526570" font-size="14">10%</text>
+<path d="M514.00 125 L514.00 279" stroke="#dbe3e7" stroke-width="1"/>
+<text x="635.00" y="113" text-anchor="middle" fill="#526570" font-size="14">15%</text>
+<path d="M635.00 125 L635.00 279" stroke="#dbe3e7" stroke-width="1"/>
+<text x="756.00" y="113" text-anchor="middle" fill="#526570" font-size="14">20%</text>
+<path d="M756.00 125 L756.00 279" stroke="#dbe3e7" stroke-width="1"/>
+<text x="32.00" y="156" >Calibrated advection</text>
+<path d="M670.51 142 L685.21 142" stroke="#006e60" stroke-width="2"/>
+<path d="M670.51 138 L670.51 146" stroke="#006e60" stroke-width="1.5"/>
+<path d="M685.21 138 L685.21 146" stroke="#006e60" stroke-width="1.5"/>
+<circle cx="678.07" cy="142" r="5" fill="#006e60"/>
+<text x="898.00" y="156" text-anchor="end" fill="#006e60" font-weight="600">+16.78%</text>
+<path d="M674.32 158 L701.87 158" stroke="#7052b2" stroke-width="2"/>
+<path d="M674.32 154 L674.32 162" stroke="#7052b2" stroke-width="1.5"/>
+<path d="M701.87 154 L701.87 162" stroke="#7052b2" stroke-width="1.5"/>
+<path d="M687.64 152 l6 6 -6 6 -6 -6 Z" fill="#7052b2"/>
+<text x="1014.00" y="156" text-anchor="end" fill="#7052b2" font-weight="600">+17.18%</text>
+<text x="32.00" y="209" >Independent ranks</text>
+<path d="M546.26 195 L587.71 195" stroke="#006e60" stroke-width="2"/>
+<path d="M546.26 191 L546.26 199" stroke="#006e60" stroke-width="1.5"/>
+<path d="M587.71 191 L587.71 199" stroke="#006e60" stroke-width="1.5"/>
+<circle cx="566.98" cy="195" r="5" fill="#006e60"/>
+<text x="898.00" y="209" text-anchor="end" fill="#006e60" font-weight="600">+12.19%</text>
+<path d="M519.30 211 L563.87 211" stroke="#7052b2" stroke-width="2"/>
+<path d="M519.30 207 L519.30 215" stroke="#7052b2" stroke-width="1.5"/>
+<path d="M563.87 207 L563.87 215" stroke="#7052b2" stroke-width="1.5"/>
+<path d="M541.02 205 l6 6 -6 6 -6 -6 Z" fill="#7052b2"/>
+<text x="1014.00" y="209" text-anchor="end" fill="#7052b2" font-weight="600">+11.12%</text>
+<text x="32.00" y="262" >Shared rank</text>
+<path d="M521.37 248 L559.39 248" stroke="#006e60" stroke-width="2"/>
+<path d="M521.37 244 L521.37 252" stroke="#006e60" stroke-width="1.5"/>
+<path d="M559.39 244 L559.39 252" stroke="#006e60" stroke-width="1.5"/>
+<circle cx="540.08" cy="248" r="5" fill="#006e60"/>
+<text x="898.00" y="262" text-anchor="end" fill="#006e60" font-weight="600">+11.08%</text>
+<path d="M619.22 264 L654.32 264" stroke="#7052b2" stroke-width="2"/>
+<path d="M619.22 260 L619.22 268" stroke="#7052b2" stroke-width="1.5"/>
+<path d="M654.32 260 L654.32 268" stroke="#7052b2" stroke-width="1.5"/>
+<path d="M636.91 258 l6 6 -6 6 -6 -6 Z" fill="#7052b2"/>
+<text x="1014.00" y="262" text-anchor="end" fill="#7052b2" font-weight="600">+15.08%</text>
+<path d="M32.00 294 L1028.00 294" stroke="#d2dfe2" stroke-width="1"/>
+<text x="32.00" y="329" font-size="13" fill="#526570" font-weight="700" letter-spacing="1">REFERENCE</text>
+<text x="272.00" y="329" text-anchor="middle" fill="#526570" font-size="14">−1.5%</text>
+<path d="M272.00 341 L272.00 548" stroke="#dbe3e7" stroke-width="1"/>
+<text x="332.50" y="329" text-anchor="middle" fill="#526570" font-size="14">−1%</text>
+<path d="M332.50 341 L332.50 548" stroke="#dbe3e7" stroke-width="1"/>
+<text x="393.00" y="329" text-anchor="middle" fill="#526570" font-size="14">−0.5%</text>
+<path d="M393.00 341 L393.00 548" stroke="#dbe3e7" stroke-width="1"/>
+<text x="453.50" y="329" text-anchor="middle" fill="#526570" font-size="14">0%</text>
+<path d="M453.50 341 L453.50 548" stroke="#82949b" stroke-width="2"/>
+<text x="514.00" y="329" text-anchor="middle" fill="#526570" font-size="14">0.5%</text>
+<path d="M514.00 341 L514.00 548" stroke="#dbe3e7" stroke-width="1"/>
+<text x="574.50" y="329" text-anchor="middle" fill="#526570" font-size="14">1%</text>
+<path d="M574.50 341 L574.50 548" stroke="#dbe3e7" stroke-width="1"/>
+<text x="635.00" y="329" text-anchor="middle" fill="#526570" font-size="14">1.5%</text>
+<path d="M635.00 341 L635.00 548" stroke="#dbe3e7" stroke-width="1"/>
+<text x="695.50" y="329" text-anchor="middle" fill="#526570" font-size="14">2%</text>
+<path d="M695.50 341 L695.50 548" stroke="#dbe3e7" stroke-width="1"/>
+<text x="756.00" y="329" text-anchor="middle" fill="#526570" font-size="14">2.5%</text>
+<path d="M756.00 341 L756.00 548" stroke="#dbe3e7" stroke-width="1"/>
+<text x="32.00" y="372" >No first-hit loss</text>
+<path d="M684.89 358 L724.01 358" stroke="#006e60" stroke-width="2"/>
+<path d="M684.89 354 L684.89 362" stroke="#006e60" stroke-width="1.5"/>
+<path d="M724.01 354 L724.01 362" stroke="#006e60" stroke-width="1.5"/>
+<circle cx="702.94" cy="358" r="5" fill="#006e60"/>
+<text x="898.00" y="372" text-anchor="end" fill="#006e60" font-weight="600">+2.06%</text>
+<path d="M686.47 374 L727.81 374" stroke="#7052b2" stroke-width="2"/>
+<path d="M686.47 370 L686.47 378" stroke="#7052b2" stroke-width="1.5"/>
+<path d="M727.81 370 L727.81 378" stroke="#7052b2" stroke-width="1.5"/>
+<path d="M706.03 368 l6 6 -6 6 -6 -6 Z" fill="#7052b2"/>
+<text x="1014.00" y="372" text-anchor="end" fill="#7052b2" font-weight="600">+2.09%</text>
+<text x="32.00" y="425" >Fixed retention (0.68)</text>
+<path d="M558.14 411 L598.90 411" stroke="#006e60" stroke-width="2"/>
+<path d="M558.14 407 L558.14 415" stroke="#006e60" stroke-width="1.5"/>
+<path d="M598.90 407 L598.90 415" stroke="#006e60" stroke-width="1.5"/>
+<circle cx="576.59" cy="411" r="5" fill="#006e60"/>
+<text x="898.00" y="425" text-anchor="end" fill="#006e60" font-weight="600">+1.02%</text>
+<path d="M575.97 427 L626.54 427" stroke="#7052b2" stroke-width="2"/>
+<path d="M575.97 423 L575.97 431" stroke="#7052b2" stroke-width="1.5"/>
+<path d="M626.54 423 L626.54 431" stroke="#7052b2" stroke-width="1.5"/>
+<path d="M599.88 421 l6 6 -6 6 -6 -6 Z" fill="#7052b2"/>
+<text x="1014.00" y="425" text-anchor="end" fill="#7052b2" font-weight="600">+1.21%</text>
+<text x="32.00" y="478" >No transport</text>
+<path d="M431.70 464 L484.44 464" stroke="#006e60" stroke-width="2"/>
+<path d="M431.70 460 L431.70 468" stroke="#006e60" stroke-width="1.5"/>
+<path d="M484.44 460 L484.44 468" stroke="#006e60" stroke-width="1.5"/>
+<circle cx="454.20" cy="464" r="5" fill="#006e60"/>
+<text x="898.00" y="478" text-anchor="end" fill="#006e60" font-weight="600">+0.01%</text>
+<path d="M544.86 480 L617.97 480" stroke="#7052b2" stroke-width="2"/>
+<path d="M544.86 476 L544.86 484" stroke="#7052b2" stroke-width="1.5"/>
+<path d="M617.97 476 L617.97 484" stroke="#7052b2" stroke-width="1.5"/>
+<path d="M580.37 474 l6 6 -6 6 -6 -6 Z" fill="#7052b2"/>
+<text x="1014.00" y="478" text-anchor="end" fill="#7052b2" font-weight="600">+1.05%</text>
+<text x="32.00" y="531" >Three-fit mixture</text>
+<path d="M311.55 517 L326.37 517" stroke="#006e60" stroke-width="2"/>
+<path d="M311.55 513 L311.55 521" stroke="#006e60" stroke-width="1.5"/>
+<path d="M326.37 513 L326.37 521" stroke="#006e60" stroke-width="1.5"/>
+<circle cx="319.59" cy="517" r="5" fill="#006e60"/>
+<text x="898.00" y="531" text-anchor="end" fill="#006e60" font-weight="600">−1.11%</text>
+<path d="M296.50 533 L314.29 533" stroke="#7052b2" stroke-width="2"/>
+<path d="M296.50 529 L296.50 537" stroke="#7052b2" stroke-width="1.5"/>
+<path d="M314.29 529 L314.29 537" stroke="#7052b2" stroke-width="1.5"/>
+<path d="M305.65 527 l6 6 -6 6 -6 -6 Z" fill="#7052b2"/>
+<text x="1014.00" y="531" text-anchor="end" fill="#7052b2" font-weight="600">−1.22%</text>
+<text x="32.00" y="582" font-weight="600">Positive values favor the single AnvilTrace fit. Negative values favor the reference.</text>
+<text x="32.00" y="606" fill="#526570" font-size="15">The lower panel expands the scale around zero. Intervals condition on fitted models and use eight-hour blocks.</text>
+</g></svg>

@@ -53,6 +53,8 @@ Open `scratch/demo/AnvilTrace.html` or run `python -m http.server 8765 --bind 12
 
 ### Independent checks
 
+[Runtime measurements and numerical precision](../docs/performance.md) include commands for comparing this build against the earlier WebAssembly implementation. The comparison inspects the returned arrays byte for byte.
+
 * [export.py](export.py) folds inference-time batch normalization into 27 convolutions and packs the weights in eight-output-channel groups. [engine.c](engine.c) is a freestanding, import-free module. The worker runs the entire network, transport and temporal calculation. The main thread reconstructs the selected cell's contributions and probability curves independently.
 * [parity.py](parity.py) compares point, first-hit, retention, trajectory, blend and counterfactual maps against PyTorch. The five fixed inputs are the embedded example, all zeros, all 254, seeded noise and intensities near the cutoffs. Add the three issues of each of the ten historical clips. The [parity receipt](../study/records/parity.json) gives maximum and mean absolute differences.
 * [replay.mjs](replay.mjs) reads the [full pooled cache](../study/README.md) and independently scores the single model and three temporal controls at every issue. Repeat the following command for `validation` and `transfer` as well.

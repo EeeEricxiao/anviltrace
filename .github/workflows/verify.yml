@@ -34,6 +34,7 @@ jobs:
         run: |
           python -m pip install numpy==2.4.6
           python -m study.audit
+          python -m study.readout
 
   package:
     name: Build and verify source and wheel distributions
@@ -118,6 +119,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
@@ -143,6 +145,10 @@ jobs:
           python -m lab.parity dist/site/engine.wasm dist/site/network.avm --examples scratch/clips
           node lab/check.mjs dist/site/engine.wasm dist/site/network.avm src/anviltrace/assets/S770190.avh
           node lab/duration.test.mjs dist/site/engine.wasm dist/site/network.avm src/anviltrace/assets/S770190.avh
+          git archive --format=zip --output=scratch/previous.zip c58b067d7782a66db984954ceb381e45c0dfbe99 lab/engine.c lab/compile.py
+          python -m zipfile -e scratch/previous.zip scratch/previous
+          python scratch/previous/lab/compile.py scratch/previous.wasm --zig "$zig"
+          node lab/benchmark.mjs dist/site scratch/clips scratch/paired.json scratch/previous.wasm
           node lab/links.test.mjs
           node lab/codec.test.mjs
           node lab/replay.test.mjs
