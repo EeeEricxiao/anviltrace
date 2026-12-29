@@ -55,7 +55,9 @@ Each fetch uses only the selected rows in [four named SEVIR VIL objects](cohort.
 
 The payload excludes headers, identifiers and retries. Use `inspect` in place of `fetch` to check the HDF5 metadata only. Repeat a fetch to resume after a connection failure. `verify` checks the cached native records without networking and recreates missing pooled files. With a verified v0.1.0 transfer archive, use `python -m study.peak.obtain verify "$DATA" sep --legacy "$ORIGINAL"` to avoid fetching those September rows again. This mode checks the native bytes against the previous full-object receipt.
 
-After all three periods, start the independent replay with the original native records. Use `--legacy "$ORIGINAL"` on the replay command only when September came from that prior cache. The optional second command reruns the specific saturation diagnostic on CPU and CUDA.
+With all four input caches, run `python -m study.peak.repool "$DATA"` to reconstruct every training, selection and scoring input from the native frames. Append `--legacy "$ORIGINAL"` if September came from the old cache. This pass checks the original byte order, reduces 4 × 4 tiles with a separate floating-point mean and compares the results directly against all pooled files. We verified 151,557 scans from 3,093 clips, covering 22,347,988,992 native bytes and 2,793,498,624 matching pooled bytes. Use `--panel jan-apr` for a smaller check.
+
+After all three evaluation periods, start the independent replay with the original native records. Use `--legacy "$ORIGINAL"` on the replay command only when September came from that prior cache. The optional second command reruns the specific saturation diagnostic on CPU and CUDA.
 
 ```sh
 python -m study.peak.replay "$DATA" --results "$OUT" --output "$OUT/cpu.json"

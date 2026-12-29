@@ -64,3 +64,29 @@ def test_replay_reports_support_changes_and_enforces_labels():
     replayed[:, -1] = 0.001
     with pytest.raises(ValueError):
         replay.check(replayed, goal)
+
+
+def test_alternate_native_replay_checks_bytes_and_both_receipts(tmp_path):
+    from anviltrace import source
+    from study.peak import cohort, obtain, repool
+
+    clip = next(c for c in cohort.inventory() if c.split == "sep")
+    # Asymmetric markers expose time, channel and spatial transpositions.
+    grid = np.zeros((49, 384, 384), dtype=np.uint8)
+    grid[3, 7, 38] = 181
+    grid[-1, 256, 346] = 219
+    raw = grid.transpose(1, 2, 0).tobytes()
+    pooled = pool(grid).tobytes()
+    native = tmp_path / "native archive"
+    source.encode(source.record(native, obtain.SHARDS[clip.archive - 1], clip.index), raw)
+    file = tmp_path / "pooled" / (clip.tag + ".bin")
+    source.write(file, pooled)
+    a, b = cohort.digest(raw), cohort.digest(pooled)
+    assert repool.check_clip(tmp_path, native, clip, (a, b)) == (len(raw), len(pooled))
+    with pytest.raises(ValueError, match="native receipt"):
+        repool.check_clip(tmp_path, native, clip, (b, b))
+    with pytest.raises(ValueError, match="alternate aggregation"):
+        repool.check_clip(tmp_path, native, clip, (a, a))
+    file.write_bytes(pooled[:-1] + b"x")
+    with pytest.raises(ValueError, match="pooled cache"):
+        repool.check_clip(tmp_path, native, clip, (a, b))
