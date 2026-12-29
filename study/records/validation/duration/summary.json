@@ -1,0 +1,36 @@
+{
+  "averages": {
+    "count-brier/constant-4357": 0.18472871116248543,
+    "count-brier/independent": 0.21356514536636165,
+    "count-brier/main-4357": 0.1836392230353693,
+    "count-brier/shared": 0.20012293194530972,
+    "count-rps/constant-4357": 0.02202686251244524,
+    "count-rps/independent": 0.024366293189711157,
+    "count-rps/main-4357": 0.021912368688375226,
+    "count-rps/shared": 0.02415939659039246,
+    "run-2/constant-4357": 0.03539727230137215,
+    "run-2/independent": 0.03701796864441447,
+    "run-2/main-4357": 0.03526627068232451,
+    "run-2/shared": 0.0379871631567627,
+    "run-3/constant-4357": 0.030683643352401407,
+    "run-3/independent": 0.03485203705217859,
+    "run-3/main-4357": 0.030624410463888738,
+    "run-3/shared": 0.031425099945968725,
+    "run-6/constant-4357": 0.020555444560644752,
+    "run-6/independent": 0.024630261187109512,
+    "run-6/main-4357": 0.020442161674627386,
+    "run-6/shared": 0.021793710161308988
+  },
+  "backend": "cuda",
+  "batch": 12,
+  "events": 635,
+  "files": {
+    "issues.csv": "53b7afeef3a16134dd25b86b241b488fe472b4b2010d89d3c5f433c7991df572",
+    "thresholds.csv": "9fd8e8658d43cc9fd8074d67ec079f2c5c5f0181d728787b3f6aed73ff2524dc"
+  },
+  "freeze": "f9d0c667d6077f7c1ad5cab8f2c19754ce0dfbfa2d0efc004974faa441a62f7b",
+  "primary_summary": "bb10ccd484a5cce4db06187e25ddab16efa8d33805d56d2aa32b04b0d55687ef",
+  "retention": 0.68,
+  "split": "validation",
+  "weights": "a354f1aae71c639a5b168c91764f9641e055755d60634fdc32684cb9826aa45d"
+}
