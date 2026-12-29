@@ -11,6 +11,7 @@ const {
   defaults,
   contrast,
   calibration,
+  contributions,
   intervals,
 } = createRequire(import.meta.url)("./peak-stats.js");
 const location = new URL(
@@ -90,6 +91,22 @@ for (const period of periods)
               (100 * (c.original - c.adjusted)) / c.original,
               c.row.skill_pct,
             );
+          const decomp = contributions(report, state);
+          const net = decomp.values.reduce((a, b) => a + b, 0);
+          close(net, c.gap[pair].peak.skill_pct);
+          for (const [j, v] of decomp.values.entries()) {
+            close(
+              v,
+              (100 * c.gap[pair]["brier-" + levels[j]].improvement) /
+                (levels.length * c.panel.methods[c.base].peak),
+            );
+            assert(Math.abs(v) <= decomp.scale + 1e-14);
+          }
+          for (const p of periods)
+            assert.equal(
+              contributions(report, { ...state, period: p }).scale,
+              decomp.scale,
+            );
           const domain = intervals(report, state);
           assert.equal(domain.entries.length, 3);
           close(domain.percent(0), 50);
@@ -128,7 +145,18 @@ const comp = comparisonCSV(report)
   .map((s) => s.split(","));
 assert.equal(comp.length, 181);
 assert.equal(comp.filter((r) => r[7] === "1").length, 1);
-assert(comp.every((r) => r.length === 25));
+assert(comp.every((r) => r.length === 26));
+const partIndex = comp[0].indexOf("peak_contribution_pp");
+assert.ok(partIndex > 0);
+for (const row of comp.slice(1)) {
+  const k = levels.indexOf(Number(row[6].split("-")[1]));
+  if (k === -1) assert.equal(row[partIndex], "");
+  else
+    close(
+      Number(row[partIndex]),
+      contributions(report, { period: row[0], pair: row[5] }).values[k],
+    );
+}
 for (const period of periods) {
   const rows = binCSV(report, period)
     .trimEnd()

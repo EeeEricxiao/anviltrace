@@ -46,3 +46,26 @@ def test_parallel_public_tables_and_svg(report):
             if name.endswith(".md"):
                 for k in ("cases.csv", "summary.json", "run.json", "reliability.csv"):
                     assert "records/" + panel["split"] + "/" + k in value
+
+
+def test_coverage_uses_all_origins_and_counts_a_block_once(report):
+    from study.peak import checks, scores
+
+    selected = cohort.inventory()
+    for name, p in report["panels"].items():
+        clips = [c for c in selected if c.split == name]
+        raw = (cohort.RECORDS / name / "cases.csv").read_bytes()
+        data = scores.read_cases(clips, raw)
+        coverage = p["coverage"]
+        for j, k in enumerate(scores.CUTS):
+            counts = data[:, :, scores.NAMES.index(f"observed-{k}")]
+            assert coverage["hits"][j] == int(counts.sum()) == round(p["cells"] * p["observed"][j])
+            assert coverage["clips"][j] == sum(bool(row.any()) for row in counts)
+            for gap in (8, 16):
+                groups = checks.groups(clips, gap)
+                total = sum(bool(counts[group].any()) for group in groups)
+                assert total == coverage["blocks"][str(gap)][j]
+        assert all(
+            np.all(np.diff(counts) <= 0)
+            for counts in (coverage["hits"], coverage["clips"], *coverage["blocks"].values())
+        )

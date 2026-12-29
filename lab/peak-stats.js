@@ -93,6 +93,26 @@ const PeakStats = (() => {
     const limit = (Math.ceil((extent / unit) * 4) * unit) / 4;
     return { entries, limit, percent: (value) => 50 + (50 * value) / limit };
   }
+  // Parts use the common six-level reference. A threshold-specific relative
+  // skill has a different denominator and does not add up to the peak skill.
+  function contributions(report, state) {
+    const [method, base] = state.pair.split("-vs-");
+    function terms(period) {
+      const models = report.panels[period].methods;
+      const denominator = levels.length * models[base].peak;
+      return levels.map((level, k) =>
+        denominator > 0
+          ? (100 * (models[base].brier[k] - models[method].brier[k])) /
+            denominator
+          : null,
+      );
+    }
+    const values = terms(state.period);
+    const extent = Math.max(...periods.flatMap(terms).map(Math.abs), 1e-8);
+    const unit = 10 ** Math.floor(Math.log10(extent));
+    const scale = (Math.ceil((4 * extent) / unit) * unit) / 4;
+    return { values, scale };
+  }
   function csv(rows) {
     // Labels are fixed by the public tables. Do not accept arbitrary user text.
     return rows.map((row) => row.join(",")).join("\n") + "\n";
@@ -124,6 +144,7 @@ const PeakStats = (() => {
         "observed",
         "pred_candidate",
         "pred_reference",
+        "peak_contribution_pp",
         "cases_sha256",
       ],
     ];
@@ -161,6 +182,9 @@ const PeakStats = (() => {
               i < 0 ? "" : panel.observed[i],
               i < 0 ? "" : panel.methods[c.method].predicted[i],
               i < 0 ? "" : panel.methods[c.base].predicted[i],
+              i < 0
+                ? ""
+                : (contributions(report, { period, pair }).values[i] ?? ""),
               panel.cases_sha256,
             ]);
           }
@@ -199,6 +223,7 @@ const PeakStats = (() => {
     return csv(rows);
   }
   return Object.freeze({
+    contributions,
     comparisonCSV,
     binCSV,
     periods,

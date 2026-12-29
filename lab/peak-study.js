@@ -212,8 +212,50 @@ const PeakStudy = (() => {
       .join("");
     return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
   }
+  function parts() {
+    const show = state.score === "level" || state.score === "peak";
+    $("parts").hidden = !show;
+    $("probes").classList.toggle("ps-level-only", !show);
+    if (!show) return;
+    $("all-levels").hidden = state.score === "peak";
+    const { values, scale } = PeakStats.contributions(report, state);
+    const suffix = tr(" pp", " 个百分点");
+    const net = contrast(report, { ...state, score: "peak" }).row.skill_pct;
+    text(
+      "parts-title",
+      tr("Peak error reduction by level", "各阈值对峰值误差降幅的贡献"),
+    );
+    text(
+      "parts-note",
+      period(state.period) +
+        " · " +
+        pairName(state.pair) +
+        tr(" · Total ", " · 合计 ") +
+        skill(net),
+    );
+    text(
+      "parts-axis",
+      tr("Scale ±", "刻度 ±") + Number(scale.toPrecision(3)) + suffix,
+    );
+    for (const [i, button] of [...$("bars").children].entries()) {
+      const value = values[i];
+      button.setAttribute("aria-pressed", String(state.target === levels[i]));
+      const size = Number.isFinite(value) ? (Math.abs(value) * 50) / scale : 0;
+      const start = value < 0 ? 50 - size : 50;
+      const direction = value < 0 ? "minus" : "plus";
+      const label = Number.isFinite(value) ? signed(value, 4) : "—";
+      button.innerHTML = `<span>≥ ${levels[i]}</span><span class="ps-track" aria-hidden="true"><i class="${direction}" style="left:${start}%;width:${size}%"></i></span><strong>${label}<span class="sr">${suffix}</span></strong>`;
+    }
+    text(
+      "parts-help",
+      tr(
+        "Select a level to see its interval. Bars show contributions in percentage points with the same scale across periods. They sum to the six-level reduction before rounding.",
+        "选择阈值可查看该档的区间。各时段共用刻度。每项以百分点表示，四舍五入前的总和等于六个阈值合计的误差相对降幅。",
+      ),
+    );
+  }
   function probe() {
-    const { panel, gap } = contrast(report, state);
+    const { panel, gap, method } = contrast(report, state);
     const k = levels.indexOf(state.target);
     text(
       "level-title",
@@ -227,11 +269,13 @@ const PeakStudy = (() => {
       "level-note",
       tr("Observed ", "实测频率 ") +
         pct(panel.observed[k]) +
-        tr(" over ", "，共 ") +
+        tr(" (", "（") +
+        comma(panel.coverage.hits[k]) +
+        " / " +
         comma(panel.cells) +
         tr(
-          " cell forecasts. A ratio near one checks only the overall mean.",
-          " 次格点预报。预测与实测比接近 1 只能说明总体均值接近。",
+          " cell forecasts). A ratio near one checks only the overall mean.",
+          " 次格点预报）。比值接近 1 只说明均值接近。",
         ),
     );
     $("table").innerHTML = table(
@@ -251,15 +295,28 @@ const PeakStudy = (() => {
         ];
       }),
     );
+    const level = contrast(report, { ...state, score: "level" }).row;
+    text(
+      "reduction",
+      pairName(state.pair) +
+        tr(" · Single-level reduction ", " · 本阈值误差相对降幅 ") +
+        skill(level.skill_pct) +
+        tr(" · 95% interval ", " · 95% 区间 ") +
+        range(level.skill_ci_pct),
+    );
+    const active = ["raw", "global", "context"].indexOf(method);
+    $("table").querySelectorAll("tbody tr")[active].classList.add("active");
     text(
       "rare",
-      tr("VIL ≥ 219 occurred in ", "至少一处达到 VIL ≥ 219 的片段有 ") +
-        panel.clips_with_219 +
+      tr("VIL ≥ ", "出现 VIL ≥ ") +
+        state.target +
+        tr(" occurred in ", " 的片段有 ") +
+        comma(panel.coverage.clips[k]) +
         tr(" clips across ", " 个，分布在 ") +
-        gap.blocks_with_219 +
+        panel.coverage.blocks[state.gap][k] +
         tr(" of ", " / ") +
         gap.blocks +
-        tr(" blocks.", " 个时间块内。") +
+        tr(" blocks.", " 个时间块中。") +
         (panel.unsupported
           ? tr(
               " One observed peak had zero probability in the original law. Positive weights cannot restore that outcome.",
@@ -302,6 +359,7 @@ const PeakStudy = (() => {
     if (!report) return;
     forest();
     facts();
+    parts();
     probe();
   }
   function draw(chinese) {
@@ -323,6 +381,27 @@ const PeakStudy = (() => {
     const initial = PeakStats.read(query);
     state = initial.state;
     $("invalid").hidden = !initial.invalid;
+    for (const level of levels) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.level = String(level);
+      button.onclick = () => {
+        state.target = level;
+        state.score = "level";
+        $("target").value = String(level);
+        $("score").value = "level";
+        render();
+      };
+      $("bars").append(button);
+    }
+    $("all-levels").onclick = () => {
+      state.score = "peak";
+      $("score").value = "peak";
+      render();
+      $("bars")
+        .querySelector('[aria-pressed="true"]')
+        .focus({ preventScroll: true });
+    };
     for (const name of periods) {
       const button = document.createElement("button");
       button.type = "button";
@@ -389,7 +468,7 @@ const PeakStudy = (() => {
       const raw = await Frames.decompress(data, api.config.peakStudyBytes);
       const parsed = JSON.parse(new TextDecoder().decode(raw));
       if (
-        parsed.version !== 1 ||
+        parsed.version !== 2 ||
         parsed.fit !== api.config.peakFit ||
         parsed.network !== api.config.model ||
         periods.some((p) => parsed.panels[p]?.split !== p)

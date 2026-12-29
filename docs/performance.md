@@ -68,6 +68,10 @@ The following quantities use different units. Errors between probabilities at a 
 * **Named predictors.** The [installed CPU package](../study/records/deployment.json) evaluated 10 clips at 3 origins using 9 individual fits and their three-main-fit mixture. The worst absolute difference across the three primary scoring functions and all 300 predictions was below 2.36 × 10⁻⁸.
 * **Training.** The [repeat fits](../study/records/reproduction.json) and [repeat evaluations](../study/records/rescore.json) use the original software and hardware setup. Their 27 regenerated result files matched byte for byte. [Full instructions](../study/README.md).
 
+### CPU thread counts
+
+For an exact local repeat of the original `lab.parity` and `study.deployment` receipts on this Windows laptop we used the CPU wheel of PyTorch 2.11.0 with `OMP_NUM_THREADS=2`, `MKL_NUM_THREADS=2` and `OPENBLAS_NUM_THREADS=1` before starting Python. We reproduced both JSON files byte for byte with the current package. With three PyTorch threads the largest absolute deployment score discrepancy was `2.4041e-8`, compared with `2.3519e-8` at two threads. The WebAssembly module, network and observations had the same digests. Floating-point reduction order can change with processor, library build and thread count. The follow-up full CPU evaluation used three PyTorch threads.
+
 ### Every recorded issue
 
 Compare the original evaluation against two separate inference paths. The [CPU path](../study/cpu_replay.py) starts from native observations with independent pooling and computes six scores per issue. The [Node replay](../lab/replay.mjs) uses the pooled input, WebAssembly model and a separate scorer for nine scores per issue. Each entry below is a maximum absolute issue-score difference.

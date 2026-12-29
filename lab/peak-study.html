@@ -1,7 +1,7 @@
 <div class="page-intro ps-head">
   <a href="#peak" data-zh="← 返回峰值实验">← Back to the peak lab</a>
   <h1 data-zh="峰值修正在不同时段表现如何？">When does the peak adjustment help?</h1>
-  <p data-zh="用 2018 年开发样本拟合，再分三个时段评估 2019 年的表现。主评测的峰值误差降低，5 至 8 月的误差反而升高。默认模型保持不变。">The 2018 fit reduced peak error in the primary comparison. From May through August it increased error. The original model remains the default.</p>
+  <p data-zh="用 2018 年数据拟合的修正方案让次年 1 至 4 月的误差降低，却让 5 至 8 月的误差升高。默认保留原模型。">The 2018 fit reduced peak error in the primary comparison. From May through August it increased error. The original model remains the default.</p>
 </div>
 <div id="ps-pending" role="status"><span id="ps-message"></span> <button type="button" id="ps-retry" class="border-button" data-zh="重试" hidden>Retry</button></div>
 <div id="ps-ready" hidden>
@@ -10,7 +10,7 @@
     <label><span data-zh="比较方案">Comparison</span><select id="ps-pair"></select></label>
     <label><span data-zh="误差指标">Outcome</span><select id="ps-score"></select></label>
     <label><span data-zh="时间分组">Block width</span><select id="ps-gap"></select></label>
-    <label><span data-zh="单阈值与分箱">Level and bins</span><select id="ps-target"></select></label>
+    <label><span data-zh="查看阈值">Level and bins</span><select id="ps-target"></select></label>
   </div>
   <div class="ps-actions">
     <button type="button" id="ps-reset" class="muted-link" data-zh="恢复主评测">Reset to primary</button>
@@ -36,12 +36,23 @@
       <p id="ps-facts"></p>
     </section>
   </div>
-  <section class="ps-card ps-probe">
-    <h2 id="ps-level-title"></h2>
-    <p id="ps-level-note"></p>
-    <div id="ps-table"></div>
-    <p id="ps-rare"></p>
-  </section>
+  <div id="ps-probes" class="ps-probes">
+    <section class="ps-card" id="ps-parts" aria-labelledby="ps-parts-title">
+      <h2 id="ps-parts-title"></h2>
+      <p id="ps-parts-note"></p>
+      <div class="ps-parts-scale" aria-hidden="true"><span>VIL</span><span id="ps-parts-axis"></span><span data-zh="百分点">pp</span></div>
+      <div id="ps-bars" role="group" aria-labelledby="ps-parts-title"></div>
+      <p id="ps-parts-help"></p>
+      <button type="button" class="muted-link" id="ps-all-levels" data-zh="查看六个阈值的总体区间">Show intervals for all levels combined</button>
+    </section>
+    <section class="ps-card ps-probe">
+      <h2 id="ps-level-title"></h2>
+      <p id="ps-level-note"></p>
+      <div id="ps-table"></div>
+      <div id="ps-reduction" aria-live="polite"></div>
+      <p id="ps-rare"></p>
+    </section>
+  </div>
   <details class="ps-card ps-calibration">
     <summary data-zh="按预测概率分箱核对实测频率">Check observed frequencies by forecast bin</summary>
     <div class="ps-bin-controls">

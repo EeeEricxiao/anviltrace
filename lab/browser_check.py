@@ -990,16 +990,38 @@ def peak_evidence(page, folder):
     expect(page.locator("#ps-values")).to_contain_text("778 / 0 / 375")
     expect(page.locator("#ps-table")).to_contain_text("3.241×")
     expect(page.locator("#ps-rare")).to_contain_text("226 clips")
+    expect(page.locator("#ps-bars button")).to_have_count(6)
+    expect(page.locator("#ps-parts-note")).to_contain_text("Total +0.586%")
+    expect(page.locator("#ps-level-note")).to_contain_text("10,671 / 31,878,144")
     shot(page, folder, "peak-results")
+    page.locator('#ps-bars button[data-level="74"]').press("Enter")
+    expect(page.locator("#ps-rare")).to_contain_text(
+        "VIL ≥ 74 occurred in 1,088 clips across 63 of 63 blocks"
+    )
+    expect(page.locator("#ps-target")).to_have_value("74")
+    expect(page.locator("#ps-score")).to_have_value("level")
+    expect(page.locator("#ps-outcome")).to_contain_text("VIL ≥ 74")
+    expect(page.locator("#ps-meta")).to_have_text("Exploratory comparison")
+    page.locator("#ps-all-levels").click()
+    expect(page.locator("#ps-meta")).to_have_text("Primary comparison")
+    expect(page.locator("#ps-result")).to_have_text("+0.586%")
+    page.locator("#ps-score").select_option("point")
+    expect(page.locator("#ps-parts")).to_be_hidden()
+    page.locator("#ps-pair").select_option("global-vs-raw")
+    expect(page.locator("#ps-table tr.active")).to_contain_text("Global fit")
+    page.locator("#ps-reset").click()
     page.locator("#ps-gap").select_option("16")
     expect(page.locator("#ps-meta")).to_have_text("Exploratory comparison")
     expect(page.locator("#ps-ci")).to_contain_text("+0.416% to +0.745%")
+    expect(page.locator("#ps-rare")).to_contain_text("226 clips across 43 of 49 blocks")
     page.locator("#ps-reset").click()
     page.locator("[data-period=may-aug]").click()
     expect(page.locator("#ps-result")).to_have_text("−0.214%")
     expect(page.locator("#ps-table")).to_contain_text("0.620×")
+    expect(page.locator('#ps-bars button[data-level="219"] strong')).to_contain_text("−0.1537")
     page.locator("#ps-score").select_option("level")
     expect(page.locator("#ps-result")).to_have_text("−6.968%")
+    expect(page.locator("#ps-reduction")).to_contain_text("Single-level reduction −6.968%")
     page.locator("[data-period=sep]").press("Enter")
     expect(page.locator("#ps-result")).to_have_text("−8.164%")
     expect(page.locator("#ps-rare")).to_contain_text("zero probability")
@@ -1010,6 +1032,7 @@ def peak_evidence(page, folder):
     page.locator("#ps-score").select_option("peak")
     expect(page.locator("#ps-result")).to_have_text("+0.473%")
     expect(page.locator("#ps-bins-note")).to_contain_text("VIL ≥ 74")
+    expect(page.locator("#ps-rare")).to_contain_text("289 clips across 15 of 15 blocks")
     assert page.locator("#ps-bins tbody tr").count() > 10
     for button, count in (("ps-export", 180), ("ps-bins-csv", 486)):
         with page.expect_download() as request:
@@ -1023,6 +1046,15 @@ def peak_evidence(page, folder):
             primary = [r for r in rows if r["primary"] == "1"]
             assert len(primary) == 1 and primary[0]["period"] == "jan-apr"
             assert abs(float(primary[0]["skill_pct"]) - 0.5860582198685402) < 1e-10
+            parts = [
+                float(r["peak_contribution_pp"])
+                for r in rows
+                if r["period"] == "jan-apr"
+                and r["pair"] == "context-vs-raw"
+                and r["hours"] == "8"
+                and r["peak_contribution_pp"]
+            ]
+            assert len(parts) == 6 and abs(sum(parts) - float(primary[0]["skill_pct"])) < 1e-12
         else:
             assert all(r["period"] == "sep" for r in rows)
             assert sum(int(r["cells"]) for r in rows) == 8183808 * 18
@@ -1061,6 +1093,7 @@ def peak_evidence_link(page, url, seen):
     page.locator("#ps-pair").select_option("context-vs-raw")
     page.locator("#ps-gap").select_option("8")
     expect(page.locator("#ps-result")).to_have_text("−6.968%")
+    expect(page.locator("#ps-reduction")).to_contain_text("本阈值误差相对降幅 −6.968%")
     page.locator("#ps-share").click()
     link = page.locator("#view-link").input_value()
     assert link.startswith(url + "?") and link.endswith("#peak-study") and "omit" not in link
@@ -1068,6 +1101,7 @@ def peak_evidence_link(page, url, seen):
     seen.clear()
     page.goto(link)
     expect(page.locator("#ps-result")).to_have_text("−6.968%")
+    expect(page.locator("#ps-reduction")).to_contain_text("本阈值误差相对降幅 −6.968%")
     expect(page.locator("#ps-method")).to_be_visible()
     expect(page.locator("#ps-method")).to_have_value("raw")
     assert seen == ["index.html", "peak.avz"], seen
