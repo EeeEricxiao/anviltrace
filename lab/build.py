@@ -12,7 +12,7 @@ from pathlib import Path
 from anviltrace import source
 from anviltrace.predict import asset, manifest
 
-from . import export, fetch
+from . import export, fetch, report
 from .compile import ROOT
 
 HERE = ROOT / "lab"
@@ -51,8 +51,10 @@ def inventory(module, examples):
     return cases, files
 
 
-def build(module, examples, output):
+def build(module, examples, output, *, development=False):
     cases, files = inventory(module, examples)
+    study = report.payload(development)
+    files["study.avz"] = packed(study)
     script = "\n".join(
         text(name)
         for name in [
@@ -73,6 +75,7 @@ def build(module, examples, output):
     if manifest()["sha256"] != fit["weights"]["main-4357"]:
         raise ValueError("lab and retention calibration refer to different fits")
     config = {
+        "studyBytes": len(study),
         "retention": round(100 * fit["retention"]["main-4357"]),
         "cases": cases,
         "model": manifest()["sha256"],
@@ -89,7 +92,7 @@ def build(module, examples, output):
     for key, value in (
         ("LOGO", icon),
         ("ICON", "data:image/svg+xml;base64," + b64(icon.encode())),
-        ("STYLE", text("style.css")),
+        ("STYLE", text("style.css") + "\n" + text("study.css")),
         ("GUIDE", text("guide.html")),
         ("STUDY", text("study.html")),
         ("CONFIG", payload),
@@ -127,8 +130,9 @@ def main():
     p.add_argument("wasm", type=Path)
     p.add_argument("examples", type=Path)
     p.add_argument("output", type=Path)
+    p.add_argument("--development", action="store_true", help="preview with validation scores only")
     a = p.parse_args()
-    build(a.wasm, a.examples, a.output)
+    build(a.wasm, a.examples, a.output, development=a.development)
 
 
 if __name__ == "__main__":

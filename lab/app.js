@@ -152,7 +152,7 @@
       status(tr("Choose a local history above", "请在上方导入历史帧"));
     if (lastError) showError(lastError);
     sync();
-    if (typeof StudyView !== "undefined") StudyView.draw(cn);
+    StudyView.draw(cn);
   }
   function tab() {
     const section = ["study", "method"].includes(location.hash.slice(1))
@@ -164,6 +164,7 @@
     }
     for (const page of all("[data-page]"))
       page.hidden = page.dataset.page !== section;
+    if (parsed && section === "study") StudyView.open();
     if (section !== "lab") stop();
     else if (parsed && !started) {
       started = true;
@@ -1223,6 +1224,7 @@
   window.addEventListener(
     "DOMContentLoaded",
     () => {
+      StudyView.setup(asset, save, config.studyBytes);
       parsed = true;
       tab();
     },

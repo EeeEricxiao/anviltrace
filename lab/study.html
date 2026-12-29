@@ -2,7 +2,92 @@
 <h1 data-zh="按事件评估未来一小时">One hour, one event at a time</h1>
 <p data-zh="每次实验使用 13 帧历史扫描，预测未来 12 帧。对于同一个格点，预测某个时刻越线和在某个时刻之前至少越线一次，是两个分别计分的问题。">Each issue uses 13 observed scans to predict 12 future scans. The study scores exceedance at a specified instant separately from the first hit by that instant.</p>
 </div>
-<div id="evidence"></div>
+<div id="study-pending" role="status">
+  <span data-zh="正在校验研究数据…" id="study-message">Checking the study tables…</span>
+  <button class="border-button" id="study-retry" data-zh="重试" hidden>Retry</button>
+</div>
+<div id="evidence" hidden>
+  <div class="research-controls">
+    <label><span data-zh="评估样本">Population</span><select id="population"></select></label>
+    <label><span data-zh="评分对象">Outcome</span><select id="outcome"></select></label>
+    <label><span data-zh="对照方法">Reference</span><select id="reference"></select></label>
+    <label><span data-zh="时间分组">Block width</span><select id="group-hours"><option value="8" data-zh="8 小时">8 hours</option><option value="16" data-zh="16 小时">16 hours</option></select></label>
+  </div>
+  <div class="study-overview">
+    <section class="result-summary" aria-live="polite">
+      <div class="result-subtitle" id="result-type"></div>
+      <h2 id="result-title"></h2>
+      <strong id="result-skill"></strong>
+      <div id="result-interval"></div>
+      <div class="paired-loss">
+        <div><span data-zh="主模型">AnvilTrace</span><b id="result-loss"></b></div>
+        <div><span id="result-method"></span><b id="result-baseline"></b></div>
+      </div>
+      <div id="result-wins"></div>
+      <div id="win-strip" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div id="result-size"></div>
+    </section>
+    <section class="panel comparison">
+      <h2 data-zh="对照方法如何影响结果？">How much does the reference matter?</h2>
+      <p id="result-description"></p>
+      <div class="interval-head"><span data-zh="对照">Reference</span><span data-zh="相对降幅及 95% 区间">Reduction and 95% interval</span></div>
+      <div id="contrast-rows"></div>
+      <button id="more-methods" class="muted-link" aria-expanded="false"></button>
+      <p id="result-scope"></p>
+    </section>
+  </div>
+  <div class="research-links">
+    <a id="result-source" target="_blank" rel="noopener" data-zh="查看全部配对区间">All paired intervals</a>
+    <a id="result-issues" target="_blank" rel="noopener" data-zh="逐次预报评分">Issue scores</a>
+    <a href="https://github.com/EeeEricxiao/anviltrace/blob/main/study/EXTENSION.md" target="_blank" rel="noopener" data-zh="补充评测方案">Count and run protocol</a>
+    <button id="result-reset" data-zh="恢复默认比较">Reset comparison</button>
+  </div>
+  <section class="panel" id="surface">
+    <div class="research-heading">
+      <h2 data-zh="各阈值和时效的相对误差降幅">Error reduction by threshold and lead</h2>
+      <label class="below"><input type="checkbox" id="below"><span data-zh="仅看起报时低于阈值的格点">Only cells below the threshold at issue</span></label>
+    </div>
+    <p id="surface-context"></p>
+    <div class="surface-wrap">
+      <div class="surface-field">
+        <div id="surface-grid" role="group"></div>
+        <div class="surface-key">
+          <span data-zh="对照更好">Reference better</span><i></i><span data-zh="主模型更好">AnvilTrace better</span>
+        </div>
+      </div>
+      <div id="cell-readout" aria-live="polite">
+        <h3 id="surface-title"></h3><b id="surface-gain"></b>
+        <dl>
+          <div><dt data-zh="主模型">AnvilTrace</dt><dd id="surface-main"></dd></div>
+          <div><dt data-zh="对照">Reference</dt><dd id="surface-ref"></dd></div>
+          <div><dt data-zh="越线频率">Hit frequency</dt><dd id="surface-frequency"></dd></div>
+          <div><dt data-zh="越线数">Hits</dt><dd id="surface-hits"></dd></div>
+          <div><dt data-zh="格点样本数">Cell forecasts</dt><dd id="surface-n"></dd></div>
+        </dl>
+        <button id="export-surface" class="muted-link" data-zh="下载 72 组数据 · CSV">All 72 cells · CSV</button>
+      </div>
+    </div>
+    <p data-zh="横轴为起报后的分钟数，纵轴为 VIL 编码阈值。选中任意色块可查看两个误差值和样本量。子组以符合条件的格点数为分母。" >Columns give minutes from issue. Rows give encoded VIL thresholds. Select a tile for both scores and its sample size. Subgroup means use the number of eligible cell forecasts.</p>
+  </section>
+  <section id="calibration" class="panel">
+    <div class="research-heading">
+      <h2 data-zh="预测概率与实际频率">Do the probabilities match observed frequencies?</h2>
+      <div class="bin-controls"><label><span data-zh="VIL 阈值">VIL threshold</span><select id="bin-level"></select></label><label><span data-zh="时效">Lead</span><select id="bin-lead"></select></label></div>
+    </div>
+    <p id="bin-context"></p>
+    <div class="bin-layout">
+      <div class="bin-plot">
+        <svg id="reliability" role="img" viewBox="0 0 380 296"></svg>
+        <div id="bin-legend"></div>
+      </div>
+      <div class="bin-table">
+        <div id="bin-rows" tabindex="0"></div>
+        <button id="export-bins" class="muted-link" data-zh="下载全部分箱 · CSV">All probability bins · CSV</button>
+      </div>
+    </div>
+    <p data-zh="每个点对应一个非空概率区间。虚线代表完全校准。位于虚线下方时，平均预测概率高于观测频率。格点之间存在相关性，不能用格点总量代替独立样本数。">Each point represents a nonempty bin. The dashed line indicates perfect calibration. Below the line, the average probability exceeds the observed frequency. Cell counts include correlated forecasts and cannot measure independent sample size.</p>
+  </section>
+</div>
 <div class="method-grid">
 <section class="panel">
 <h2 data-zh="先划分天气事件">Split before fitting</h2>

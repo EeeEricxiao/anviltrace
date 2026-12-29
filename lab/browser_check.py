@@ -19,7 +19,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "src" / "anviltrace" / "assets"
 CASES = json.loads((ROOT / "study" / "records" / "examples.json").read_bytes())
-ASSET_NAMES = {"engine.wasm", "network.avm", *(c["id"] + ".avz" for c in CASES)}
+ASSET_NAMES = {"engine.wasm", "network.avm", "study.avz", *(c["id"] + ".avz" for c in CASES)}
 FIRST = CASES[0]["id"]
 INITIAL = (ASSETS / (FIRST + ".avh")).read_bytes()
 MODEL = json.loads((ASSETS / "manifest.json").read_bytes())["sha256"]
@@ -373,6 +373,91 @@ def local_data(page, initial):
     expect(page.locator("#actual-value")).to_have_text("+10 min")
 
 
+def study_ui(page, folder):
+    page.locator("[data-tab=study]").click()
+    expect(page.locator("#evidence")).to_be_visible()
+    shot(page, folder, "study")
+    page.locator("#language").click()
+    shot(page, folder, "study-zh")
+    page.locator("#language").click()
+    for name in page.locator("#population option").evaluate_all("nodes=>nodes.map(o=>o.value)"):
+        page.locator("#population").select_option(name)
+        path = ROOT / "study" / "records" / name
+        for kind, control in [
+            ("point", "calibrated"),
+            ("time", "mixture"),
+            ("count-rps", "constant-4357"),
+            ("run-6", "independent"),
+            ("first", "direct-4357"),
+            ("first", "calibrated"),
+        ]:
+            page.locator("#outcome").select_option(kind)
+            page.locator("#reference").select_option(control)
+            ext = kind in ("count-rps", "run-6")
+            source = (path / "duration" if ext else path) / "comparison.csv"
+            with source.open(encoding="ascii", newline="") as f:
+                r = next(
+                    x
+                    for x in csv.DictReader(f)
+                    if x["gap_hours"] == "8"
+                    and x["task"] == kind
+                    and x["reference"] == control
+                    and x["candidate"] == "main-4357"
+                )
+            expect(page.locator("#result-loss")).to_have_text(f"{float(r['loss']):.6f}")
+            expect(page.locator("#result-baseline")).to_have_text(
+                f"{float(r['reference_loss']):.6f}"
+            )
+            pct = f"{float(r['skill_pct']):+.2f}%".replace("-", "−")
+            if abs(float(r["skill_pct"])) >= 0.005:
+                expect(page.locator("#result-skill")).to_have_text(pct)
+            assert page.locator("#surface").is_visible() == (kind in ("point", "first"))
+        before = page.locator("#result-interval").inner_text()
+        page.locator("#group-hours").select_option("16")
+        assert page.locator("#result-interval").inner_text() != before
+        page.locator("#group-hours").select_option("8")
+    page.locator("#population").select_option("validation")
+    expect(page.locator("#result-skill")).to_have_text("+16.14%")
+    page.locator("#more-methods").click()
+    expect(page.locator("#contrast-rows button")).to_have_count(18)
+    page.locator('[data-ref="mixture"]').click()
+    expect(page.locator("#result-skill")).to_have_text("−1.02%")
+    page.locator("#result-reset").click()
+    page.locator("#population").select_option("validation")
+    expect(page.locator("#surface-grid button")).to_have_count(72)
+    page.locator('[data-tile="34"]').click()
+    page.locator('[data-tile="34"]').press("ArrowRight")
+    expect(page.locator("#surface-gain")).to_have_text("+17.87%")
+    before = page.locator("#surface-n").inner_text()
+    page.locator("#below").check()
+    assert page.locator("#surface-n").inner_text() != before
+    with page.expect_download() as req:
+        page.locator("#export-surface").click()
+    with req.value.path().open(encoding="ascii") as f:
+        r = list(csv.DictReader(f))
+    req.value.delete()
+    assert len(r) == 72 and all(x["subset"] == "below" for x in r)
+    assert r[35]["n"] == page.locator("#surface-n").inner_text().replace(",", "")
+    page.locator("#bin-level").select_option("181")
+    page.locator("#bin-lead").select_option("30")
+    page.locator("#bin-legend button").last.click()
+    expect(page.locator("#bin-rows caption")).to_contain_text("Calibrated")
+    with page.expect_download() as req:
+        page.locator("#export-bins").click()
+    with req.value.path().open(encoding="ascii") as f:
+        bins = list(csv.DictReader(f))
+    req.value.delete()
+    assert len(bins) == 44 and all(b["level"] == "181" and b["lead_min"] == "30" for b in bins)
+    for method in ["main-4357", "calibrated"]:
+        assert sum(int(b["n"]) for b in bins if b["method"] == method) == 635 * 3 * 96**2
+    page.locator("#reference").select_option("direct-4357")
+    expect(page.locator("#bin-lead")).to_have_value("30")
+    expect(page.locator("#bin-legend button")).to_have_count(1)
+    page.locator("#result-reset").click()
+    page.locator("[data-tab=lab]").click()
+    expect(page.locator("#lab")).to_be_visible()
+
+
 def sizes(page, folder):
     for width in (1024, 768, 390, 320):
         page.set_viewport_size({"width": width, "height": 844})
@@ -382,6 +467,8 @@ def sizes(page, folder):
             for section in ("method", "study", "lab"):
                 page.locator(f"[data-tab={section}]").click()
                 expect(page.locator("#" + section)).to_be_visible()
+                if section == "study":
+                    expect(page.locator("#evidence")).to_be_visible()
                 layout(page)
             page.locator("#inspect").click()
             layout(page)
@@ -400,12 +487,15 @@ def sizes(page, folder):
 def networked(page, url, seen):
     page.goto(url + "?lang=en&ignored=omit#study")
     expect(page.locator("#study")).to_be_visible()
+    expect(page.locator("#evidence")).to_be_visible()
     page.locator("[data-tab=method]").click()
     expect(page.locator("#method")).to_be_visible()
-    assert seen == ["index.html"], seen
+    assert seen == ["index.html", "study.avz"], seen
     page.locator("[data-tab=lab]").click()
     ready(page, event=FIRST)
-    assert set(seen) == {"index.html", "network.avm", "engine.wasm", FIRST + ".avz"}, seen
+    assert set(seen) == {"index.html", "network.avm", "engine.wasm", FIRST + ".avz", "study.avz"}, (
+        seen
+    )
     page.locator("#origin").select_option("24")
     ready(page, origin=24)
     page.locator("#level").select_option("1")
@@ -498,6 +588,7 @@ def run(p, engine, build, folder):
             page.goto((build / "AnvilTrace.html").resolve().as_uri())
             initial = interactive(page, folder)
             local_data(page, initial)
+            study_ui(page, folder)
             sizes(page, folder)
             assert not seen, seen
             assert not errors, errors
