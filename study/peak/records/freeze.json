@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "held_out": {
+    "jan-apr": 1153,
+    "may-aug": 385,
+    "sep": 296
+  },
+  "primary": "jan-apr/context-vs-raw/peak",
+  "sha256": {
+    "src/anviltrace/_nvrtc.py": "ef982c0bb81f82eb2472b0c20d57b7c048058251cc6bfa68591ed86ba5dbe1f1",
+    "src/anviltrace/assets/study.json": "ca1f92d4375866de0557eb97949700a3f8b00d95b2df96d39322b55848f64020",
+    "src/anviltrace/catalog.py": "b5f485e682c195dde04d2f559245b11e3e3fa60edb401f002a99db1a4d328312",
+    "src/anviltrace/conditioning.py": "c394687d3a65c5906b3ccec4dc9db3b969d5e2acdf948683b64e428a63dbf541",
+    "src/anviltrace/peak.cu": "c8c635131e2f496ead6c0f98bf5f3ec055cae94bbb620128aca71eb8ac2408b9",
+    "src/anviltrace/peak.py": "8ef44a8e12d79eac14581fa977a3047e060549956cb3d60da7df2ec5fe7d8d8c",
+    "src/anviltrace/predict.py": "e3edb679125b8dbe5dbb2ce1f1eeab79b3270d7e7160c2f96b03d62fc3122687",
+    "study/peak/PROTOCOL.md": "7eed55a09b40d2652d0d9aa77f56774114f1406a60b2ca5d2e2e204b86b1995b",
+    "study/peak/benchmark.py": "8ca798ed3a8c6906c54b7ff1d965c43a0548c1f7fe1f7b74e71e78768289db49",
+    "study/peak/cohort.py": "5255eaa47d085f56a8b1b1768b0ea5f6def91cdf1b4594e69b44af1c46b586c1",
+    "study/peak/evaluate.py": "e1a2131fa2c1741b84be905325b4a077a7a5f304ef10203161d9ba623f6edcde",
+    "study/peak/fit.py": "509b7ed9f28c917a77da7261b5bd7c29ced72a64065f3f3b62bcb8ce538c0d5d",
+    "study/peak/lock.py": "94e6076ab91e348a25ba064aede2d122a6ef214bcdbdec4c6903c880c0093931",
+    "study/peak/obtain.py": "8838939f41bef9d72e8f703e21c3ed3e77c7b1d62b3f829127e5131a6def8716",
+    "study/peak/records/cohort.csv": "8c16ddf8cde7232b4653b108c8bcce5805552f065d331a2b74761423f09ffa12",
+    "study/peak/records/development.csv": "b32d11cc93dae4e17e80785382994d0029dac894e1042ec6316f0a561e2636ae",
+    "study/peak/records/fit.json": "e0e2612960812985b6df8c9c6c3ef8ea7b5729c6a30e066dfb85287c9981b331",
+    "study/peak/reliability.py": "c5280e0969b1b8196088e38a8aa9e57aa27215054ef412d21b1a94701b44477e",
+    "study/peak/replay.py": "55fcf31c435ee9933803d3cb7b3eb2ec63781c76e277c67ea30dd1c10658c866",
+    "study/peak/scores.py": "721a9b7d37e812541e50034c519ca74c7f198d14f671ecb387b6a73edaab1b30",
+    "study/peak/solve.py": "bdf98fb83737ba352b7118c024bb51d3a0d4cc22177d38fad285eefedf82eb0f",
+    "study/records/archives.json": "e4bc62a26b28be851df6a8c2ea249bcfd3a5dee9e14fe943cf7fe0405ea1e0b1",
+    "study/records/freeze.json": "f9d0c667d6077f7c1ad5cab8f2c19754ce0dfbfa2d0efc004974faa441a62f7b",
+    "study/records/transfer.csv": "768e37ec57f3852aafa9597b77bc6abe8a0aef8d6ea3fabcc1aff370252626b7",
+    "study/requirements.txt": "e3a4ddc25802ef73b477646e5b3af2cf7074463d7d2aaf8e2457d542574a9481"
+  },
+  "study_v1_sha256": "f9d0c667d6077f7c1ad5cab8f2c19754ce0dfbfa2d0efc004974faa441a62f7b"
+}

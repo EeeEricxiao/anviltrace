@@ -35,6 +35,8 @@ STUDY = (
     "scores.py",
     "reliability.py",
     "evaluate.py",
+    "benchmark.py",
+    "replay.py",
     "lock.py",
     "records/cohort.csv",
     "records/development.csv",
