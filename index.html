@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="description" content="Explore real historical radar, local neural network predictions, and first exceedance times at six VIL thresholds.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'; script-src 'sha256-QAxGqgAQ71h0OvjRaPvjfEPi6JYR9hLEkr9NlFwNxzE=' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'; script-src 'sha256-E33C8Y5QIof2nCCB8tKo9vN27IiSRDSJA6N8lpQ9rpk=' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgYXJpYS1oaWRkZW49InRydWUiPgogIDxyZWN0IHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgcng9IjEyIiBmaWxsPSIjMGQ0YTQ3Ii8+CiAgPHBhdGggZD0iTTQgMjNjNSAwIDYtMTMgMTUtMTNoMTFNNyAyOGM5LTIgOC0xMyAxNi0xM2gxMU0xMiAzMWM4LTMgNy0xMSAxNC0xMWg4TTE5IDMyYzQtMiA1LTcgMTAtN2gzIiBmaWxsPSJub25lIiBzdHJva2U9IiM5MmYyYzkiIHN0cm9rZS13aWR0aD0iMi42IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+">
 <title>AnvilTrace · Radar Lab</title>
@@ -3241,6 +3241,1347 @@ body:has(dialog[open]) {
   #bin-gap:lang(zh) {
     font-size: 14px;
   }
+}
+/* A paired forecast view with the original radar map controls. */
+#peak {
+  --before: #7855af;
+  --after: #067861;
+  --space: clamp(15px, 1.75vw, 26px);
+}
+#peak h1 {
+  font-size: clamp(22px, 2vw, 30px);
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+#peak h2 {
+  font-size: 17px;
+  letter-spacing: -0.015em;
+  line-height: 1.34;
+}
+#peak p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--slate);
+}
+#peak-pending {
+  padding: 10vh 0;
+  text-align: center;
+}
+#peak-pending:has(p:empty) {
+  display: none;
+}
+.pk-toolbar,
+.pk-section-head,
+.pk-map-head,
+.pk-site-head,
+.pk-map-foot,
+.pk-chart-tools,
+.pk-comparison {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pk-toolbar {
+  border-top: 1px solid var(--edge);
+  padding: 18px 0;
+}
+.pk-headings p {
+  margin-top: 5px;
+  max-width: 680px;
+}
+.pk-modes,
+.pk-map-options {
+  display: flex;
+  align-items: stretch;
+  border-radius: 8px;
+  padding: 4px;
+}
+.pk-modes {
+  flex: none;
+  background: #e4eaec;
+  border: 1px solid var(--edge);
+}
+.pk-modes button,
+.pk-map-options button {
+  border-radius: 5px;
+  padding: 9px 15px;
+  font-size: 13px;
+  font-weight: 620;
+  line-height: 1.25;
+}
+.pk-modes button {
+  color: var(--slate);
+}
+.pk-modes button:hover {
+  color: var(--teal-dark);
+}
+.pk-modes button[aria-pressed="true"] {
+  background: var(--white);
+  color: var(--teal-dark);
+  box-shadow: 0 1px 4px #22334421;
+}
+#pk-odds {
+  display: grid;
+  grid-template-columns: auto 1fr 62px auto;
+  gap: 20px;
+  align-items: center;
+  padding: 15px var(--space);
+  background: #e5f3ee;
+  border: 1px solid #c3ded4;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+#pk-odds > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--slate);
+}
+#pk-odds input {
+  flex: 1;
+}
+#pk-odds output {
+  font-weight: 700;
+  text-align: right;
+  color: var(--teal-dark);
+}
+.pk-workbench,
+.pk-extra {
+  display: grid;
+  gap: 16px;
+}
+.pk-workbench {
+  grid-template-columns: minmax(300px, min(39%, 465px)) minmax(0, 1fr);
+}
+.pk-field,
+.pk-output,
+.pk-extra > section {
+  min-width: 0;
+  border-radius: 14px;
+  padding: var(--space);
+}
+.pk-field {
+  background: var(--deep);
+  color: white;
+  box-shadow: 0 2px 4px #00112212;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.pk-field button:focus-visible,
+.pk-field canvas:focus-visible {
+  outline-color: var(--aqua);
+}
+.pk-map-head {
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+#pk-cell {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font: 14px/1.3 var(--mono);
+  color: var(--aqua);
+}
+.pk-map-options {
+  background: #061722;
+  margin-bottom: 12px;
+}
+.pk-map-options button {
+  color: #b7cbd7;
+  flex: 1;
+  padding: 7px 5px;
+}
+.pk-map-options button:hover {
+  color: white;
+}
+.pk-map-options button[aria-pressed="true"] {
+  color: #fbffff;
+  background: #345266;
+}
+#peak-map {
+  min-width: 0;
+  flex: none;
+}
+.pk-legend {
+  margin: 16px 0;
+}
+#pk-map-unit,
+#pk-ticks span {
+  display: inline-block;
+  font-size: 11px;
+}
+.pk-map-foot button {
+  color: #b8e9de;
+  font-size: 13px;
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: #659e9633;
+}
+.pk-map-foot button:hover {
+  color: white;
+}
+.pk-output,
+.pk-extra > section {
+  border: 1px solid var(--edge);
+  background: white;
+}
+.pk-output {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+.pk-site-head {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#pk-observation {
+  font-size: 13px;
+  color: var(--slate);
+}
+.pk-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.pk-keys button {
+  background: #f6f8f9;
+  text-align: left;
+  padding: clamp(9px, 1.2vw, 18px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+}
+.pk-keys button:is(:hover, [aria-pressed="true"]) {
+  border-color: #a7d6c8;
+  background: #eff9f5;
+}
+.pk-keys button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px 0 var(--after);
+}
+.pk-keys span {
+  font-size: 13px;
+  color: var(--slate);
+  font-weight: 550;
+}
+.pk-keys strong {
+  font-weight: 650;
+  color: var(--teal-dark);
+  font-size: clamp(21px, 2.05vw, 32px);
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.pk-keys small b {
+  font-weight: inherit;
+}
+.pk-keys small {
+  font-size: 12px;
+  color: var(--before);
+}
+.pk-details {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.pk-chart-tools {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pk-chart-tools label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--slate);
+  font-weight: 500;
+}
+.pk-chart-tools select {
+  background: white;
+  min-height: 34px;
+  min-width: 58px;
+  max-width: 100%;
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--edge);
+  font-weight: 570;
+  color: var(--ink);
+}
+.pk-plot {
+  margin: 16px auto 12px;
+}
+#pk-plot {
+  width: 100%;
+  display: block;
+  overflow: visible;
+  cursor: crosshair;
+}
+#pk-plot text {
+  fill: var(--slate);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#pk-plot .pk-grid {
+  stroke: #dce4e8;
+  stroke-width: 0.8;
+}
+#pk-plot .pk-cursor {
+  fill: #12373f0e;
+}
+#pk-plot .pk-before {
+  color: var(--before);
+  fill: currentColor;
+}
+#pk-plot .pk-after {
+  color: var(--after);
+  fill: currentColor;
+}
+#pk-plot polyline:is(.pk-after, .pk-before) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+#pk-plot polyline.pk-before {
+  stroke-dasharray: 6 3;
+}
+#pk-plot circle {
+  stroke: white;
+  stroke-width: 1.2;
+}
+#pk-lead {
+  display: block;
+  height: 27px;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+}
+.pk-comparison {
+  padding: 13px 0 0;
+  flex-wrap: wrap;
+  font-size: 13px;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+}
+.pk-comparison > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.pk-comparison span {
+  color: var(--slate);
+}
+.pk-comparison strong,
+.pk-comparison b {
+  font-weight: 660;
+}
+.pk-swatch {
+  background: var(--before);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.pk-swatch.after {
+  background: var(--after);
+}
+#pk-at {
+  font-family: var(--mono);
+  color: var(--ink);
+  font-weight: 620;
+}
+#pk-diff {
+  color: var(--teal-dark);
+}
+#peak p.pk-help {
+  background: #f5f8fa;
+  padding: 12px 14px;
+  border-radius: 8px;
+}
+.pk-extra {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  margin-top: 16px;
+}
+.pk-section-head {
+  margin-bottom: 11px;
+}
+.pk-extra table {
+  width: 100%;
+  font-size: 13px;
+  border-spacing: 0;
+}
+#pk-hist th {
+  padding: 8px 0;
+  text-align: left;
+  font-weight: 550;
+  font-size: 12px;
+}
+#pk-hist th[scope="row"] {
+  min-width: 81px;
+}
+#pk-hist thead th {
+  color: var(--slate);
+}
+#pk-hist td {
+  padding-right: 10px;
+  width: 42%;
+}
+#pk-hist td:last-child {
+  padding-right: 0;
+}
+#pk-hist td > div {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+#pk-hist td span:last-child {
+  min-width: 61px;
+  text-align: right;
+}
+#pk-hist tr.pk-above {
+  background: #f1f9f7;
+}
+.pk-band {
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+  display: block;
+  background: var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.pk-band b {
+  display: block;
+  height: 100%;
+  background: var(--before);
+  border-radius: 3px;
+}
+.pk-band.post b {
+  background: var(--after);
+}
+#pk-hist i,
+#pk-colors i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin: 0 6px 0 3px;
+}
+#pk-tracks table {
+  table-layout: fixed;
+  border-spacing: 3px;
+  font-size: 12px;
+}
+#pk-tracks th {
+  font-weight: 530;
+  text-align: center;
+  color: var(--slate);
+  padding: 2px 0;
+}
+#pk-tracks th:first-child {
+  width: 35px;
+}
+#pk-tracks td {
+  height: 19px;
+  border-radius: 3px;
+  position: relative;
+}
+#pk-tracks td.pk-hit::before {
+  content: "";
+  background: #fff;
+  display: block;
+  height: 5px;
+  width: 5px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #07182688;
+  margin: auto;
+}
+#pk-tracks tr.pk-observed td {
+  border-top: 4px solid white;
+  height: 25px;
+}
+#pk-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 9px;
+  padding-top: 11px;
+  color: var(--slate);
+  font-size: 11px;
+}
+.pk-extra p {
+  margin-top: 12px;
+}
+.pk-method {
+  margin-top: 16px;
+  padding: 20px 0 15px;
+  border-bottom: 1px solid var(--edge);
+}
+.pk-method p {
+  margin-top: 7px;
+  max-width: 98ch;
+}
+
+@media (max-width: 940px) {
+  .pk-modes button {
+    padding: 8px 10px;
+  }
+  .pk-map-options button {
+    font-size: 12px;
+  }
+  .pk-output {
+    gap: 13px;
+  }
+  .pk-keys {
+    gap: 6px;
+  }
+  .pk-keys span,
+  .pk-chart-tools label {
+    font-size: 12px;
+  }
+  .pk-keys small {
+    font-size: 11px;
+  }
+  #pk-hist td {
+    padding-right: 5px;
+  }
+  #pk-hist th[scope="row"] {
+    min-width: 73px;
+  }
+  #pk-tracks table {
+    border-spacing: 2px;
+    font-size: 11px;
+  }
+  .pk-comparison {
+    font-size: 12px;
+  }
+}
+@media (min-width: 641px) and (max-width: 850px) {
+  .top-inner {
+    gap: 15px;
+  }
+  .top-tools,
+  nav {
+    gap: 13px;
+  }
+  nav a {
+    font-size: 13px;
+  }
+}
+@media (max-width: 795px) {
+  .pk-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .pk-modes {
+    width: 100%;
+  }
+  .pk-modes button {
+    flex: 1;
+  }
+  .pk-workbench,
+  .pk-extra {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pk-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+  }
+  #peak-map,
+  .pk-legend {
+    width: min(100%, 420px);
+    justify-self: center;
+  }
+  .pk-keys strong {
+    font-size: clamp(19px, 4vw, 27px);
+  }
+  #pk-odds {
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+  }
+  #pk-odds > div {
+    grid-row: 2;
+  }
+  #pk-odds output {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .pk-comparison {
+    font-size: 13px;
+  }
+}
+@media (max-width: 640px) {
+  nav {
+    gap: 0;
+    justify-content: space-between;
+  }
+  nav a {
+    font-size: 13px;
+  }
+}
+@media (max-width: 560px) {
+  #pk-plot text {
+    font-size: 11px;
+  }
+  .pk-keys span {
+    flex: 1;
+  }
+  .pk-comparison {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 8px;
+  }
+  .pk-comparison > div {
+    grid-row: 2;
+    font-size: 12px;
+    gap: 5px;
+  }
+  #pk-diff,
+  .pk-comparison > div:nth-of-type(2) {
+    justify-self: end;
+  }
+  .pk-chart-tools label {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .pk-chart-tools select {
+    font-size: 13px;
+  }
+  #peak .pk-keys button {
+    padding: 9px 6px;
+  }
+  .pk-keys strong {
+    font-size: clamp(16px, 4.45vw, 23px);
+  }
+  #peak h2 {
+    font-size: 16px;
+  }
+  .pk-extra table {
+    font-size: 12px;
+  }
+  #pk-tracks th:first-child {
+    width: 27px;
+  }
+  .pk-modes button {
+    padding: 8px 4px;
+  }
+  #pk-odds > div {
+    gap: 4px;
+  }
+  #pk-odds input {
+    width: 100%;
+  }
+}
+@media (max-width: 395px) {
+  nav a {
+    font-size: 12px;
+  }
+  #peak {
+    --space: 12px;
+  }
+  .pk-keys span {
+    font-size: 11px;
+  }
+  #peak .pk-keys button {
+    padding: 8px 4px;
+    gap: 4px;
+  }
+  .pk-keys strong {
+    font-size: 14px;
+  }
+  .pk-keys small {
+    font-size: 11px;
+    min-height: 2.6em;
+  }
+  .pk-keys small b {
+    display: block;
+  }
+  .pk-comparison > div {
+    flex-wrap: wrap;
+  }
+  #pk-odds {
+    font-size: 12px;
+  }
+  #pk-tracks table {
+    font-size: 10px;
+  }
+  .pk-extra table {
+    font-size: 11px;
+  }
+  #pk-hist td span:last-child {
+    min-width: 50px;
+  }
+  #peak .pk-section-head h2 {
+    font-size: 14px;
+  }
+  #issue-tools .file-tools {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  #issue-tools .border-button {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}
+/* Three temporal panels, one shared scale. */
+.ps-entry {
+  display: flex;
+  align-items: center;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--slate);
+  padding: 12px 0 17px;
+}
+#study .ps-entry {
+  padding-top: 0;
+}
+#peak .ps-entry {
+  padding-top: 0;
+}
+.ps-entry a,
+.ps-reading a,
+.ps-head > a {
+  color: var(--teal-dark);
+  font-weight: 600;
+  text-underline-offset: 4px;
+  text-decoration: underline;
+}
+.ps-entry a:hover,
+.ps-reading a:hover {
+  color: var(--ink);
+}
+#peak-study {
+  --gap: clamp(15px, 1.8vw, 26px);
+  --row-date: 126px;
+  --range: 178px;
+  --size: 14px;
+}
+#peak-study .ps-head {
+  padding-top: 28px;
+}
+.ps-head > a {
+  font-size: 14px;
+  display: inline-block;
+  margin-bottom: 16px;
+}
+#peak-study .page-intro p {
+  max-width: 920px;
+}
+#ps-pending {
+  color: var(--slate);
+  padding-bottom: 30px;
+}
+#ps-retry {
+  margin-left: 14px;
+}
+#ps-invalid {
+  margin: 0 0 16px;
+}
+#ps-ready .ps-settings {
+  grid-template-columns:
+    minmax(0, 1.45fr) minmax(0, 1.2fr) minmax(0, 0.65fr)
+    minmax(0, 0.75fr);
+  margin: 0;
+}
+.ps-actions,
+.ps-bin-controls,
+.ps-actions > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ps-actions {
+  margin: 12px 0 16px;
+}
+.ps-actions .border-button {
+  height: 36px;
+  font-size: 13px;
+  padding: 0 14px;
+}
+.ps-actions .muted-link {
+  text-decoration: underline;
+  text-decoration-color: #77aea5;
+  text-underline-offset: 4px;
+}
+.ps-paired {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1.7fr) minmax(360px, 1fr);
+}
+.ps-card {
+  padding: var(--gap);
+  background: var(--white);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  min-width: 0;
+}
+.ps-card h2,
+.ps-reading h2 {
+  font-size: clamp(18px, 1.5vw, 22px);
+  letter-spacing: -0.025em;
+  line-height: 1.32;
+}
+.ps-card p,
+.ps-reading p {
+  font-size: var(--size);
+  color: var(--slate);
+  margin-top: 9px;
+  line-height: 1.55;
+}
+.ps-forest {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.ps-domain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  font: 12px/1.2 var(--mono);
+  color: var(--slate);
+  margin: 22px calc(var(--range) + 22px) 8px calc(var(--row-date) + 22px);
+}
+.ps-domain span:nth-child(2) {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+#ps-rows {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+#ps-rows button {
+  display: grid;
+  grid-template-columns: var(--row-date) minmax(0, 1fr) var(--range);
+  text-align: left;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid transparent;
+  padding: 12px 11px;
+  border-radius: 8px;
+  background: #f7f9fa;
+  color: var(--ink);
+}
+#ps-rows button:is([aria-pressed="true"], :hover) {
+  border-color: #9bcfc2;
+  background: #f0f9f6;
+}
+#ps-rows button[aria-pressed="true"] {
+  box-shadow: inset 3px 0 0 var(--teal);
+}
+#ps-rows b {
+  font-weight: 650;
+  font-size: 15px;
+  display: block;
+}
+#ps-rows small {
+  display: block;
+  font-size: 12px;
+  color: var(--slate);
+  margin-top: 5px;
+}
+.ps-range {
+  text-align: right;
+}
+.ps-line {
+  position: relative;
+  height: 2px;
+  background: #d9e5e6;
+  color: var(--slate);
+}
+.ps-line.better {
+  color: #087967;
+}
+.ps-line.worse {
+  color: #b24a1e;
+}
+.ps-line::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -25px;
+  height: 52px;
+  border-left: 1px dashed #74898e;
+}
+.ps-line span {
+  position: absolute;
+  border-top: 3px solid;
+}
+.ps-line span::before,
+.ps-line span::after {
+  position: absolute;
+  content: "";
+  height: 13px;
+  border-left: 2px solid;
+  top: -8px;
+}
+.ps-line span::before {
+  left: 0;
+}
+.ps-line span::after {
+  right: 0;
+}
+.ps-line i {
+  width: 13px;
+  height: 13px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: currentColor;
+  position: absolute;
+  top: 1px;
+  transform: translate(-50%, -50%);
+}
+.ps-card.ps-detail {
+  background: var(--deep);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-color: var(--deep);
+}
+.ps-meta {
+  font-size: 13px;
+  color: var(--aqua);
+  font-weight: 600;
+  margin-bottom: 9px;
+}
+.ps-detail h2 {
+  font-size: 17px;
+  font-weight: 560;
+}
+.ps-result {
+  font-size: clamp(36px, 3.2vw, 49px);
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.045em;
+  margin: 13px 0 3px;
+}
+.ps-ci {
+  font-size: 14px;
+  color: #c5d5df;
+}
+.ps-detail dl {
+  display: grid;
+  margin: 18px 0 5px;
+  gap: 9px;
+  border-top: 1px solid #879baa55;
+  padding-top: 15px;
+  font-size: 13px;
+}
+.ps-detail dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+}
+.ps-detail dd {
+  margin: 0;
+  font-weight: 570;
+}
+.ps-detail dt,
+.ps-detail p {
+  color: #c1d2dc;
+}
+.ps-detail p {
+  font-size: 13px;
+}
+.ps-probes,
+.ps-calibration {
+  margin-top: 16px;
+}
+.ps-card table {
+  border-spacing: 0;
+  width: 100%;
+  font-size: 14px;
+  margin: 15px 0;
+}
+.ps-card :is(th, td) {
+  padding: 11px 14px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.ps-card th:first-child {
+  text-align: left;
+}
+.ps-card th {
+  font-weight: 600;
+}
+.ps-card thead th {
+  font-size: 13px;
+  color: var(--slate);
+  background: #f2f6f8;
+}
+.ps-card thead th:first-child {
+  border-top-left-radius: 6px;
+}
+.ps-card thead th:last-child {
+  border-top-right-radius: 6px;
+}
+.ps-probe :is(th, td) {
+  width: 25%;
+}
+.ps-probe tbody tr.active {
+  background: #f3faf8;
+}
+#ps-reduction {
+  color: var(--ink);
+  border-left: 3px solid var(--teal);
+  padding-left: 12px;
+  font-size: var(--size);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+}
+.ps-calibration summary {
+  font-size: 16px;
+  font-weight: 590;
+  color: var(--teal-dark);
+}
+.ps-bin-controls {
+  margin-top: 18px;
+}
+.ps-bin-controls label {
+  font-size: 14px;
+  color: var(--slate);
+}
+.ps-bin-controls select {
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  color: var(--ink);
+  padding: 7px;
+  font-weight: 560;
+  margin-left: 8px;
+}
+#ps-bins {
+  max-height: 460px;
+  overflow: auto;
+  margin-top: 14px;
+}
+#ps-bins table {
+  margin: 0;
+}
+#ps-bins thead th {
+  position: sticky;
+  top: 0;
+}
+.ps-reading {
+  max-width: 100ch;
+  padding: 28px 0 20px;
+}
+
+.ps-probes {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+.ps-probes.ps-level-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+#ps-parts {
+  --cut: 56px;
+  --term: 82px;
+}
+#ps-bars {
+  display: grid;
+  gap: 3px;
+}
+.ps-parts-scale,
+#ps-bars button {
+  display: grid;
+  align-items: center;
+  grid-template-columns: var(--cut) minmax(0, 1fr) var(--term);
+  gap: 8px;
+  padding: 0 10px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.ps-parts-scale {
+  font-size: 12px;
+  color: var(--slate);
+  margin: 16px 0 5px;
+  padding-inline: 11px;
+}
+.ps-parts-scale span:nth-child(2) {
+  text-align: center;
+}
+.ps-parts-scale span:last-child,
+#ps-bars strong {
+  text-align: right;
+}
+#ps-bars button {
+  min-height: 34px;
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--ink);
+  background: #f7f9fa;
+  border-radius: 6px;
+  border: 1px solid transparent;
+}
+#ps-bars button:is(:hover, [aria-pressed="true"]) {
+  border-color: #9bcfc2;
+  background: #f0f9f6;
+}
+#ps-bars button[aria-pressed="true"] {
+  box-shadow: inset 3px 0 0 var(--teal);
+}
+.ps-track {
+  display: block;
+  position: relative;
+  background: #dde6e7;
+  height: 1px;
+}
+.ps-track:before {
+  content: "";
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  height: 26px;
+  border-left: 1px solid #82949d;
+}
+.ps-track i {
+  position: absolute;
+  top: -5px;
+  height: 11px;
+  border-radius: 2px;
+}
+.ps-track .plus {
+  background: #087967;
+}
+.ps-track .minus {
+  background: #b24a1e;
+}
+.ps-probes .ps-probe {
+  align-self: stretch;
+}
+@media (max-width: 1080px) {
+  .ps-probes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  #ps-bars button {
+    min-height: 40px;
+  }
+  #ps-parts {
+    --cut: 46px;
+    --term: 64px;
+  }
+}
+@media (max-width: 420px) {
+  .ps-parts-scale {
+    font-size: 11px;
+  }
+  .ps-parts-scale,
+  #ps-bars button {
+    padding-inline: 7px;
+    gap: 4px;
+  }
+  #ps-bars button {
+    font-size: 13px;
+  }
+  #ps-parts {
+    --cut: 38px;
+    --term: 59px;
+  }
+  #ps-bars strong {
+    font-size: 12px;
+  }
+}
+#ps-all-levels {
+  margin-top: 8px;
+  font-size: var(--size);
+  text-align: left;
+}
+@media (max-width: 1180px) {
+  #peak-study {
+    --row-date: 96px;
+    --range: 150px;
+    --size: 13px;
+  }
+  #ps-rows small {
+    font-size: 11.5px;
+  }
+  .ps-paired {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 38%);
+  }
+  .ps-detail h2 {
+    font-size: 16px;
+  }
+}
+@media (max-width: 960px) {
+  #ps-ready .ps-settings {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
+  }
+  .ps-paired {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ps-card.ps-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(315px, 1.2fr);
+    column-gap: 18px;
+    align-content: center;
+    align-items: center;
+  }
+  .ps-detail dl {
+    grid-area: 1 / 2 / 6 / 3;
+    padding: 0 0 0 16px;
+    margin: 0;
+    border: none;
+    border-left: 1px solid #879baa55;
+  }
+  .ps-detail p {
+    grid-column: 1;
+  }
+  .ps-result {
+    font-size: 34px;
+  }
+  .ps-card :is(th, td) {
+    padding: 11px 8px;
+  }
+}
+@media (max-width: 680px) {
+  #peak-study {
+    --size: 13px;
+  }
+  .ps-card.ps-detail {
+    display: block;
+  }
+  .ps-detail dl {
+    padding: 14px 0 0;
+    border: none;
+    border-top: 1px solid #879baa55;
+    margin-top: 16px;
+  }
+  .ps-domain {
+    margin: 16px 12px 6px;
+  }
+  #ps-rows button {
+    grid-template-columns: 1fr 1fr;
+    gap: 7px 3px;
+    padding: 10px 11px 14px;
+  }
+  #ps-rows small {
+    font-size: 12px;
+    margin-top: 1px;
+  }
+  .ps-line {
+    grid-row: 2;
+    grid-column: 1/-1;
+    margin: 8px 0;
+  }
+  .ps-line::before {
+    height: 23px;
+    top: -10px;
+  }
+  .ps-range {
+    min-width: fit-content;
+  }
+  .ps-card table {
+    font-size: 13px;
+  }
+  .ps-card :is(th, td) {
+    padding: 10px 4px;
+  }
+  .ps-card thead th {
+    font-size: 12px;
+  }
+}
+@media (max-width: 500px) {
+  #ps-bins {
+    max-height: none;
+    overflow: visible;
+  }
+  #ps-bins thead th {
+    position: static;
+  }
+  #ps-values > div:nth-child(4),
+  #ps-values > div:nth-child(5) {
+    flex-direction: column;
+  }
+  #ps-ready .ps-settings {
+    gap: 10px;
+  }
+  .ps-settings label:nth-child(-n + 2) {
+    grid-column: 1/-1;
+  }
+  #ps-ready .ps-settings select {
+    padding: 9px;
+    font-size: 13px;
+  }
+  .ps-actions .border-button {
+    padding: 0 9px;
+    gap: 6px;
+    height: 34px;
+  }
+  .ps-actions {
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .ps-entry {
+    font-size: 12px;
+  }
+  .ps-card table {
+    font-size: 12px;
+  }
+  .ps-card :is(th, td) {
+    padding: 10px 2px;
+  }
+  .ps-card thead th {
+    font-size: 11px;
+  }
+  .ps-probe th {
+    width: auto;
+  }
+  .ps-bin-controls label {
+    font-size: 13px;
+  }
+  .ps-calibration summary {
+    font-size: 14px;
+  }
+  #peak-study .page-intro h1 {
+    font-size: 25px;
+    letter-spacing: -0.03em;
+  }
+  #peak-study .page-intro p {
+    font-size: 14px;
+  }
+}
+@media (max-width: 375px) {
+  #peak-study {
+    --gap: 11px;
+  }
+  #ps-rows small {
+    font-size: 11px;
+  }
+  .ps-card table {
+    font-size: 11px;
+  }
+  #ps-bins table {
+    font-size: 11px;
+  }
+  .ps-actions .border-button {
+    font-size: 12px;
+    padding: 0 7px;
+  }
+  .ps-actions .muted-link {
+    font-size: 12px;
+  }
+  .ps-forest h2 {
+    font-size: 16px;
+  }
 }</style>
 </head>
 <body>
@@ -3249,6 +4590,7 @@ body:has(dialog[open]) {
 <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v5q0 2 2 2h12q2 0 2-2v-5"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M9.5 14.5l5-5M10 6l2-2a5.65 5.65 0 0 1 8 8l-2 2m-4 4l-2 2a5.65 5.65 0 0 1-8-8l2-2"/></symbol>
 <symbol id="i-ext" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
 <symbol id="i-probe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
@@ -3267,6 +4609,7 @@ body:has(dialog[open]) {
 </svg><span>AnvilTrace</span></a>
     <nav aria-label="AnvilTrace">
       <a data-tab="lab" href="#lab" data-zh="雷达回放" aria-current="page">Radar lab</a>
+      <a data-tab="peak" href="#peak" data-zh="峰值实验">Peak lab</a>
       <a data-tab="study" href="#study" data-zh="实测结果">Study</a>
       <a data-tab="method" href="#method" data-zh="模型原理">Method</a>
     </nav>
@@ -3279,8 +4622,7 @@ body:has(dialog[open]) {
 </header>
 <main class="wrap">
 <noscript>Enable JavaScript to run this model. 请启用 JavaScript 运行模型。</noscript>
-<section data-page="lab" id="lab">
-  <h1 class="sr" data-zh="AnvilTrace 历史雷达回放">AnvilTrace historical radar lab</h1>
+<div id="issue-tools">
   <div class="toolbar">
     <div class="fields">
       <label class="field" id="archive-wrap"><span data-zh="历史事件">SEVIR event</span><select id="archive"><option>S770190</option></select><svg class="icon"><use href="#i-chevron"/></svg></label>
@@ -3299,11 +4641,16 @@ body:has(dialog[open]) {
           <button id="share" data-zh="当前视图链接" hidden>Link to this view</button>
         </div>
       </details>
+      <button type="button" id="peak-csv" class="border-button" hidden disabled><svg class="icon"><use href="#i-down"/></svg>CSV</button>
+      <button type="button" id="peak-share" class="border-button" hidden disabled><svg class="icon"><use href="#i-link"/></svg><span data-zh="复制视图">Share view</span></button>
     </div>
   </div>
   <div id="view-alert" class="alert" role="status" hidden><span data-zh="回放参数无效，已恢复默认视图。">Invalid view settings. Restored the defaults.</span><button id="dismiss-alert" data-zh="关闭">Dismiss</button></div>
   <div id="error" class="alert" role="alert" hidden><span id="reason"></span><button id="retry" data-zh="重试">Retry</button></div>
   <div class="selection-note" id="selection-note" hidden></div>
+</div>
+<section data-page="lab" id="lab">
+  <h1 class="sr" data-zh="AnvilTrace 历史雷达回放">AnvilTrace historical radar lab</h1>
   <div class="workspace">
     <section class="maps" aria-labelledby="map-heading">
       <h2 id="map-heading" class="sr" data-zh="实测回波和模型预测">Recorded scans and predictions</h2>
@@ -3402,10 +4749,185 @@ body:has(dialog[open]) {
     <div id="model-note" class="model-note"></div>
   </section>
 </section>
+<section data-page="peak" id="peak" hidden><div class="ps-entry" data-ps-link><span data-zh="误差在主评测下降，5 至 8 月上升。">Peak error fell in the primary comparison and rose in May–August.</span> <a href="#peak-study" data-zh="查看全部留出结果 →">See held-out results →</a></div>
+<div id="peak-pending" role="status"><p id="peak-status"></p></div>
+<div id="peak-ready" hidden>
+  <div class="pk-toolbar">
+    <div class="pk-headings">
+      <h1 data-zh="一小时峰值实验">One-hour peaks</h1>
+      <p id="pk-explain"></p>
+    </div>
+    <div class="pk-modes" role="group" aria-label="Peak adjustment">
+      <button type="button" data-pk-mode="context" data-zh="历史状态修正">History fit</button>
+      <button type="button" data-pk-mode="global" data-zh="整体修正">Global fit</button>
+      <button type="button" data-pk-mode="demo" data-zh="手动调节">Manual</button>
+    </div>
+  </div>
+  <div id="pk-odds" hidden>
+    <label for="pk-weight" data-zh="达到 219 的轨迹权重">Weight of paths reaching 219</label>
+    <div><span>⅛×</span><input type="range" id="pk-weight" min="-24" max="24" step="1"><span>8×</span></div>
+    <output id="pk-factor" for="pk-weight"></output>
+    <button type="button" class="muted-link" id="pk-neutral" data-zh="恢复 1×">Reset to 1×</button>
+  </div>
+  <div class="pk-workbench">
+    <section class="pk-field" aria-labelledby="pk-field-label">
+      <div class="pk-map-head">
+        <h2 id="pk-field-label" data-zh="60 分钟内越线">Hit within 60 min</h2>
+        <button id="pk-cell" type="button"><svg class="icon small"><use href="#i-probe"/></svg><span id="pk-coords"></span></button>
+      </div>
+      <div class="pk-map-options" role="group" aria-label="Map">
+        <button type="button" data-pk-map="delta" data-zh="变化量">Change</button>
+        <button type="button" data-pk-map="tilted" data-zh="修正后">Adjusted</button>
+        <button type="button" data-pk-map="raw" data-zh="原模型">Original</button>
+      </div>
+      <canvas class="radar" width="768" height="768" tabindex="0" id="peak-map" role="img"></canvas>
+      <div class="legend pk-legend">
+        <span class="legend-unit" id="pk-map-unit"></span>
+        <div class="legend-main"><div class="ramp" id="pk-ramp"></div><div class="ticks" id="pk-ticks"></div></div>
+      </div>
+      <div class="pk-map-foot">
+        <button type="button" id="pk-largest" data-zh="定位变化最大处">Largest change</button>
+        <button type="button" id="pk-reset" data-zh="回到中心">Center</button>
+      </div>
+    </section>
+    <section class="pk-output" aria-labelledby="pk-site">
+      <div class="pk-site-head">
+        <h2 id="pk-site"></h2><span id="pk-observation"></span>
+      </div>
+      <div class="pk-keys">
+        <button type="button" data-pk-key="by"><span data-zh="一小时内至少一次">At least one hit</span><strong></strong><small></small></button>
+        <button type="button" data-pk-key="run"><span id="pk-run-label"></span><strong></strong><small></small></button>
+        <button type="button" data-pk-key="count"><span data-zh="预计越线帧数">Expected hits</span><strong></strong><small></small></button>
+      </div>
+      <div class="pk-details">
+        <div class="pk-chart-tools">
+          <label><span data-zh="对比指标">Compare</span>
+            <select id="pk-metric">
+              <option value="by" data-zh="截至该时刻已越线">Hit by lead</option>
+              <option value="point" data-zh="该时刻越线">Hit at lead</option>
+              <option value="first" data-zh="该时刻首次越线">First hit at lead</option>
+              <option value="run" data-zh="已完成连续越线">Run completed by lead</option>
+              <option value="count" data-zh="一小时越线总次数">Total hits in one hour</option>
+            </select>
+          </label>
+          <label><span data-zh="连续帧数">Run length</span>
+            <select id="pk-run"></select>
+          </label>
+        </div>
+        <div class="pk-plot">
+          <svg id="pk-plot" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 560 165"></svg>
+          <input type="range" id="pk-lead" min="1" max="12" step="1">
+        </div>
+        <div class="pk-comparison">
+          <span id="pk-at"></span>
+          <div><i class="pk-swatch"></i><span data-zh="原模型">Original</span><strong id="pk-start"></strong></div>
+          <div><i class="pk-swatch after"></i><span data-zh="修正后">Adjusted</span><strong id="pk-end"></strong></div>
+          <b id="pk-diff"></b>
+        </div>
+      </div>
+      <p class="pk-help" id="pk-note"></p>
+    </section>
+  </div>
+  <div class="pk-extra">
+    <section class="pk-distribution" aria-labelledby="pk-max-title">
+      <div class="pk-section-head">
+        <h2 id="pk-max-title" data-zh="未来一小时的最高 VIL 等级">Maximum VIL in the next hour</h2>
+      </div>
+      <div id="pk-hist"></div>
+      <p data-zh="每条完整轨迹只落入一个峰值区间。表中两列按同一比例绘制。">Each complete path belongs to one bin. The two columns use a common scale.</p>
+    </section>
+    <section class="pk-scenarios" aria-labelledby="pk-samples-title">
+      <div class="pk-section-head">
+        <h2 id="pk-samples-title" data-zh="修正后的单格点轨迹">Adjusted paths at this cell</h2>
+        <button class="muted-link" type="button" id="pk-next" data-zh="换一组">Resample</button>
+      </div>
+      <div id="pk-tracks"></div>
+      <div id="pk-colors"></div>
+      <p id="pk-track-note"></p>
+    </section>
+  </div>
+  <div class="pk-method">
+    <h2 data-zh="如何理解这些数字">Reading these probabilities</h2>
+    <p data-zh="本页使用模型学习到的时间相关性。先根据未来 12 帧的最高等级给整条轨迹赋权，再计算各时刻的概率。调整后，同一峰值等级内不同轨迹的相对概率保持不变。">This page uses the learned rank process. Each path gets a weight based on its maximum over all 12 future scans. The relative likelihoods of paths within each peak category stay the same.</p>
+    <p data-zh="两个拟合方案只使用 2018 年开发样本。十个回放样例取自早期研究，仅用于展示，不能据此判断修正是否有效。VIL 为雷达编码值，不能直接表示降雨量或灾害风险。">Both fits used 2018 development clips only. The ten replays come from the earlier study and illustrate the calculation. Use held-out comparisons to assess performance. Encoded VIL does not measure surface rainfall or damage risk.</p>
+  </div>
+</div></section>
+<section data-page="peak-study" id="peak-study" hidden><div class="page-intro ps-head">
+  <a href="#peak" data-zh="← 返回峰值实验">← Back to the peak lab</a>
+  <h1 data-zh="峰值修正在不同时段表现如何？">When does the peak adjustment help?</h1>
+  <p data-zh="用 2018 年数据拟合的修正方案让次年 1 至 4 月的误差降低，却让 5 至 8 月的误差升高。默认保留原模型。">The 2018 fit reduced peak error in the primary comparison. From May through August it increased error. The original model remains the default.</p>
+</div>
+<div id="ps-pending" role="status"><span id="ps-message"></span> <button type="button" id="ps-retry" class="border-button" data-zh="重试" hidden>Retry</button></div>
+<div id="ps-ready" hidden>
+  <p class="alert" role="status" id="ps-invalid" data-zh="链接中的设置不可用，已显示主评测。" hidden>Unknown settings. Showing the primary comparison.</p>
+  <div class="research-controls ps-settings">
+    <label><span data-zh="比较方案">Comparison</span><select id="ps-pair"></select></label>
+    <label><span data-zh="误差指标">Outcome</span><select id="ps-score"></select></label>
+    <label><span data-zh="时间分组">Block width</span><select id="ps-gap"></select></label>
+    <label><span data-zh="查看阈值">Level and bins</span><select id="ps-target"></select></label>
+  </div>
+  <div class="ps-actions">
+    <button type="button" id="ps-reset" class="muted-link" data-zh="恢复主评测">Reset to primary</button>
+    <div>
+      <button type="button" id="ps-share" class="border-button" hidden><svg class="icon"><use href="#i-link"/></svg><span data-zh="复制视图">Share view</span></button>
+      <button type="button" id="ps-export" class="border-button"><svg class="icon"><use href="#i-down"/></svg><span data-zh="导出比较">Export CSV</span></button>
+    </div>
+  </div>
+  <div class="ps-paired">
+    <section class="ps-card ps-forest">
+      <h2 data-zh="各时段误差相对降幅">Relative error reduction by period</h2>
+      <p id="ps-outcome"></p>
+      <div class="ps-domain" aria-hidden="true"><span id="ps-low"></span><span>0</span><span id="ps-high"></span></div>
+      <div id="ps-rows"></div>
+      <p data-zh="正值表示比较中排在前面的方案误差更低。横线是配对时间块重采样的 95% 区间。选择一行可查看该时段详情。">Positive values favor the first method. Lines show paired 95% block bootstrap intervals. Select a row for details.</p>
+    </section>
+    <section class="ps-detail ps-card" aria-live="polite">
+      <div class="ps-meta" id="ps-meta"></div>
+      <h2 id="ps-active"></h2>
+      <div class="ps-result" id="ps-result"></div>
+      <div class="ps-ci" id="ps-ci"></div>
+      <dl id="ps-values"></dl>
+      <p id="ps-facts"></p>
+    </section>
+  </div>
+  <div id="ps-probes" class="ps-probes">
+    <section class="ps-card" id="ps-parts" aria-labelledby="ps-parts-title">
+      <h2 id="ps-parts-title"></h2>
+      <p id="ps-parts-note"></p>
+      <div class="ps-parts-scale" aria-hidden="true"><span>VIL</span><span id="ps-parts-axis"></span><span data-zh="百分点">pp</span></div>
+      <div id="ps-bars" role="group" aria-labelledby="ps-parts-title"></div>
+      <p id="ps-parts-help"></p>
+      <button type="button" class="muted-link" id="ps-all-levels" data-zh="查看六个阈值的总体区间">Show intervals for all levels combined</button>
+    </section>
+    <section class="ps-card ps-probe">
+      <h2 id="ps-level-title"></h2>
+      <p id="ps-level-note"></p>
+      <div id="ps-table"></div>
+      <div id="ps-reduction" aria-live="polite"></div>
+      <p id="ps-rare"></p>
+    </section>
+  </div>
+  <details class="ps-card ps-calibration">
+    <summary data-zh="按预测概率分箱核对实测频率">Check observed frequencies by forecast bin</summary>
+    <div class="ps-bin-controls">
+      <label><span data-zh="查看分箱">Bin by forecast</span> <select id="ps-method"></select></label>
+      <button type="button" id="ps-bins-csv" class="muted-link" data-zh="下载全部分箱">Download all bins</button>
+    </div>
+    <p id="ps-bins-note"></p>
+    <div id="ps-bins" tabindex="0" role="region" aria-labelledby="ps-bins-note"></div>
+  </details>
+  <section class="ps-reading">
+    <h2 data-zh="如何解读这次比较">Reading this comparison</h2>
+    <p data-zh="唯一主评测是 2019 年 1 至 4 月、历史状态修正对原模型、六个阈值的平均峰值误差、8 小时时间块。其余比较用于探索。9 月只有 15 个 8 小时时间块，且原始档案曾在前一项研究中下载。">The sole primary comparison is the history fit against the original model, January–April 2019, mean peak error, eight-hour blocks. Other comparisons are exploratory. September has only 15 eight-hour blocks. Its archive had already been downloaded for the earlier study.</p>
+    <p data-zh="同一片段的三次预报先取平均，再对时间接近的片段成组抽样 9,999 次。同组包含不同地点，按片段等权。区间反映已拟合模型在该样本上的不确定性。排除与既往样本时间接近的片段会改变天气构成，结果不代表任意地点的预报效果。">Each clip averages three issues. Nearby times form blocks across locations. We resample blocks 9,999 times and weight clips equally. Intervals condition on the fitted models. Excluding periods near earlier samples changes the weather mix and limits generalization.</p>
+    <p><a href="https://github.com/EeeEricxiao/anviltrace/tree/main/study/peak" target="_blank" rel="noopener" data-zh="评测方案、数据校验与复算步骤 ↗">Protocol, data checks and reproduction ↗</a></p>
+  </section>
+</div></section>
 <section data-page="study" id="study" hidden><div class="page-intro">
 <h1 data-zh="按事件评估未来一小时">One hour, one event at a time</h1>
 <p data-zh="每次实验使用 13 帧历史扫描，预测未来 12 帧。对于同一个格点，预测某个时刻越线和在某个时刻之前至少越线一次，是两个分别计分的问题。">Each issue uses 13 observed scans to predict 12 future scans. The study scores exceedance at a specified instant separately from the first hit by that instant.</p>
 </div>
+<div data-ps-link class="ps-entry"><span data-zh="另有 1,834 个片段用于评测峰值修正。">A separate 1,834 clips test the peak adjustment.</span> <a data-zh="对比三个时段 →" href="#peak-study">Compare three periods →</a></div>
 <div id="study-pending" role="status">
   <span data-zh="正在校验研究数据…" id="study-message">Checking the study tables…</span>
   <button class="border-button" id="study-retry" data-zh="重试" hidden>Retry</button>
@@ -3606,10 +5128,11 @@ body:has(dialog[open]) {
 </main>
 <footer class="wrap">
   <div><strong data-zh="历史研究演示">Historical research</strong><span data-zh="仅供研究，不用于天气预警。">No live forecasts or warnings.</span></div>
-  <div class="foot-right"><a href="https://registry.opendata.aws/sevir/" target="_blank" rel="noopener">SEVIR</a><span>Veillette, Samsi &amp; Mattioli (2020)</span><span>MIT · 0.1.0</span></div>
+  <div class="foot-right"><a href="https://registry.opendata.aws/sevir/" target="_blank" rel="noopener">SEVIR</a><span>Veillette, Samsi &amp; Mattioli (2020)</span><span>MIT · 0.2.0</span></div>
 </footer>
 <dialog id="revisit" aria-labelledby="revisit-title">
    <div class="dialog-head"><h2 id="revisit-title" data-zh="当前视图链接">Link to this view</h2><button id="cancel-revisit" class="icon-button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+   <p id="revisit-peak" hidden data-zh="打开链接会恢复同一公开样例、格点、调整方式和抽样轨迹。">The link restores the public clip, cell, adjustment and sampled paths.</p>
    <p id="revisit-study" hidden data-zh="打开链接会恢复评估页的样本、评分对象、对照方法和当前选区。">Open this link to restore the study panel, outcome, reference and selections.</p>
     <p id="revisit-lab" data-zh="打开链接会重放同一条公开记录，并恢复所选格点、时刻、阈值和时间关系。">Open this link to replay the same public clip, cell, lead, threshold and rank settings.</p>
    <input id="view-link" aria-labelledby="revisit-title" readonly dir="ltr">
@@ -3703,7 +5226,7 @@ body:has(dialog[open]) {
   <p class="duration-caption" data-zh="每张图表示从起报后的第一帧到所选时刻的概率。左图允许中间有间隔，右图要求连续。格点每 5 分钟观测一次，无法确定两次观测之间的状态。概率差用舍入前的数值计算。">Both maps start at the first future scan. The left counts hits with or without gaps. The right requires an uninterrupted run of sampled hits. Observations five minutes apart cannot establish what happened in between. Differences use unrounded probabilities.</p>
 </dialog>
 
-<script type="application/json" id="config">{"cases":[{"clip":"1fce01c82279a6005b33a0065c9c659503177f97612e2bbc15724b6e4d85ee68","coverage_160":245,"first":"2018-07-29T19:40:00","future":"2d6b3c05a2b62d77e92d8d6488b7906b61271e0ac866d36fc83f6e36f3fb0bf9","group":"Hail","history":"48abfca82c30647dce9e47f45c0b21b31a5e785fbdb450581c1f79992ff4979d","id":"S770190","index":29,"issue":"2018-07-29T20:40:00","origin":12,"raw":"dc91f8dca532b284ea8ec1d009f68e39c5a3814c6c2085f7df1e3ddae9b7eb40","shard":4},{"clip":"6146fe1372fb70e0b38abbc9c1497a8fad06db559fbe4322b6341ef5ab53367f","coverage_160":360,"first":"2018-08-21T00:20:00","future":"6622b0fcef44843f6ad8add9eb3ee12cc32d4484b67e6379c01ab7888586e2e9","group":"Flash Flood","history":"c503c9eb637b56088f2f1b73b20af999d438c4fd60cae5b3039eef5c620d0c2e","id":"S782022","index":454,"issue":"2018-08-21T01:20:00","origin":12,"raw":"c839313b2e4ca3aaa6cc95d761933ddfdca71e96f6369a4527f441de9ba19614","shard":4},{"clip":"c45a0b79a93b8c364580d81dc8d86ad2489714dce9541b66dc38ecf690b9b6b8","coverage_160":429,"first":"2018-10-06T16:45:00","future":"849e24311f557e3042b6bdae45f259833dbfcd0f893359c70aa7e030d5bb2336","group":"Thunderstorm Wind","history":"7999b114b98b86612eabe16a85964bd45b0eca50487be4cd803749d914b4a4d5","id":"S784389","index":545,"issue":"2018-10-06T17:45:00","origin":12,"raw":"2a6462bc7b4ec621cce89c848aed16ef01fbd3d9c1682fc5b341f447092f92a0","shard":4},{"clip":"8f0c86a5db69a9a0ca474379313ddf3df1213c29a45f621693ac58638bbd667c","coverage_160":571,"first":"2018-08-30T21:35:00","future":"1ef1748e2978beaef47b53d0baf48181e6517e7b8828ec6ac4ca07b1bce6bee1","group":"Lightning","history":"32bbf2a30566565c6e537d0f8d1c9c6b68d91f4e90a9c3745c8534efc0cb5c25","id":"S771220","index":417,"issue":"2018-08-30T22:35:00","origin":12,"raw":"29edf6a84ee74475890025739a212cb267f46b625a1a4f9e376b526e84632c7f","shard":4},{"clip":"84d631087fffe0f5b4475b9853bd82e86e3f51a4f3410df493c230b73ef32507","first":"2019-08-20T16:55:00","future":"82ce9c5d3f7dc57181b1ae004484a2aaaa9b69897bde58312ac62fb6037770f6","group":"Thunderstorm Wind","history":"9949bae4891564ef176c07b95ceff07136bfcb0523d60ba7ed63dc77c567f6d8","id":"S850648","index":247,"issue":"2019-08-20T19:55:00","origin":36,"panel":"test","position":"low","raw":"aa96ba572136b7157c4150aa55bbdb2bcd9feb581e72008f240475ffec8d8502","shard":6},{"clip":"fecb3743073ed601f126d68d9234cb6145a14c97854fdcf83b2e083a3e942970","first":"2019-08-14T23:15:00","future":"f9e51dea1055ddfa305f02f1341e894d40cb317beb34c4a8560fa53a0401c9a1","group":"Flash Flood","history":"6658f9d16e625fd24cb402c999ff09fc5eb0339636a6745bc79bf700b07524e4","id":"S839048","index":390,"issue":"2019-08-15T00:15:00","origin":12,"panel":"test","position":"middle","raw":"86b62b2f1ff3f0c3a536814b114f0ff2bb4e780d87116bfbb2d44ebb7f73df1e","shard":6},{"clip":"266c0918c99af8b603b3aef538ca4c1381cbd42199830051f2fb46c8501787f5","first":"2019-03-09T15:15:00","future":"3db380d688927ab957330ed8935b459d87f4912c20d6d4a1d78686c0921fe812","group":"Flood","history":"f6b6c396db992faadb907a1895beae0b29720c8c7dcf01af5b0f8046c90b6bb0","id":"S805291","index":624,"issue":"2019-03-09T18:15:00","origin":36,"panel":"test","position":"high","raw":"bbe92b76a32006acdf2c139fc76c78b675e7540d38a42e2b52e256a8c3d51f26","shard":5},{"clip":"f03db355e970cc93fb8cafaa861d25a5defab84d0f72d8bc363454d745ef1723","first":"2019-10-19T08:02:05","future":"3f039d8007ab8f3481a1d3b5bdb2429925fa57fe2ee4fa2d5596513eb26c2ee9","group":"","history":"735867816de5e48825ee2e8da41d1be023d62007453ba646774e701cab51e356","id":"R19101910027275-0005","index":5,"issue":"2019-10-19T10:02:05","origin":24,"panel":"transfer","position":"low","raw":"4529b9fae33de353417c004c86754090d2afdf1b2ffcf67887a97afe748590e4","shard":7},{"clip":"ceba7f54f44c5aa3649058c5cccaddfc6bdb85546a08e2042824a2f1591365b6","first":"2019-11-24T14:25:00","future":"86da3bcb787aa61691ff3940166881bac09ec746eacd259d93e76caafeff0b71","group":"","history":"3c9e774d8ce8342c2b63a71f680967e8a40fe806c72e280a3eb16fb5c61d182e","id":"R19112416258080-0757","index":757,"issue":"2019-11-24T16:25:00","origin":24,"panel":"transfer","position":"middle","raw":"7e0a00e4a7fc1299b9eb6e2f6e116b8d173e051a0304fd984e87a9eb642411e6","shard":7},{"clip":"9398d1a07f5b34f950a9511c8e0cc22cf61bc10497d3d82c798fd9ee75a1f3b7","first":"2019-11-30T16:46:15","future":"5afefbd79deac99006b666980abd49e6c49ba84308cc33d6fb2f45de8b39af1e","group":"","history":"e26d0f30689878b917e863b40fde38bc7e1e90a0344a928448bfefea6e802965","id":"R19113018467743-2214","index":2214,"issue":"2019-11-30T18:46:15","origin":24,"panel":"transfer","position":"high","raw":"1c9992ebc6f212a6087935de9d64f31fbf47b4fbbe99a69fe2652d3deb9c399d","shard":7}],"files":{"R19101910027275-0005.avz":{"bytes":790215,"sha256":"7ccf85a28b4d475a2022ec29e0d0fcb93f0a8947034cb0083044b7f1ccb8d435"},"R19112416258080-0757.avz":{"bytes":558053,"sha256":"8c2ec52600aef5538aeaf4fed6517a5dbd8e7ba4d0cac849ac8f7b817786a111"},"R19113018467743-2214.avz":{"bytes":574170,"sha256":"986496363335ecb85e0c6849172da7ca8fca8341203834af6aa83384736eaf4c"},"S770190.avz":{"bytes":470511,"sha256":"9b5cfb9c5f61579fb9a8844e383c614528acbaac04e091ef44076444c9194278"},"S771220.avz":{"bytes":530650,"sha256":"9d7d60d9a47ab6b0af606a96301e26b3a20be352e9e3a9f7dcb4c511e5fc9141"},"S782022.avz":{"bytes":435818,"sha256":"1d2e1202fb36051eb346ab2d5c3dea33def2ea331e927333bc45cb1d3a646fe0"},"S784389.avz":{"bytes":468903,"sha256":"c40b0ff621616f21b1dd22c58026b08cf37264b14da4c3b26c8ac58981468463"},"S805291.avz":{"bytes":758141,"sha256":"f9308dfb346949092c40b9275868baec89c9e744e70bffb244ff8032c674918b"},"S839048.avz":{"bytes":281891,"sha256":"b1ab1c292e50f2206e40a8d9964457b64f4136e22485f6fd875f8d34adb29add"},"S850648.avz":{"bytes":657638,"sha256":"794fdd2de0511bdb8199ada8795f2822e06a58799286d1bd69a8041590ad3775"},"engine.wasm":{"bytes":21242,"sha256":"afb16b61b4afebf928b6aa821f248ba9db4ad2de57fb89300a4605a993fda449"},"network.avm":{"bytes":2846736,"sha256":"6187add583ab2d084e06503362b44fea6ef6e02e6111891389913f72696a4e17"},"study.avz":{"bytes":317018,"sha256":"6ad256af8adb3122571d7e067520e1ecdbb412c8565f6a8866c25522374b9a63"}},"model":"a354f1aae71c639a5b168c91764f9641e055755d60634fdc32684cb9826aa45d","retention":68,"studyBytes":777323}</script>
+<script type="application/json" id="config">{"cases":[{"clip":"1fce01c82279a6005b33a0065c9c659503177f97612e2bbc15724b6e4d85ee68","coverage_160":245,"first":"2018-07-29T19:40:00","future":"2d6b3c05a2b62d77e92d8d6488b7906b61271e0ac866d36fc83f6e36f3fb0bf9","group":"Hail","history":"48abfca82c30647dce9e47f45c0b21b31a5e785fbdb450581c1f79992ff4979d","id":"S770190","index":29,"issue":"2018-07-29T20:40:00","origin":12,"raw":"dc91f8dca532b284ea8ec1d009f68e39c5a3814c6c2085f7df1e3ddae9b7eb40","shard":4},{"clip":"6146fe1372fb70e0b38abbc9c1497a8fad06db559fbe4322b6341ef5ab53367f","coverage_160":360,"first":"2018-08-21T00:20:00","future":"6622b0fcef44843f6ad8add9eb3ee12cc32d4484b67e6379c01ab7888586e2e9","group":"Flash Flood","history":"c503c9eb637b56088f2f1b73b20af999d438c4fd60cae5b3039eef5c620d0c2e","id":"S782022","index":454,"issue":"2018-08-21T01:20:00","origin":12,"raw":"c839313b2e4ca3aaa6cc95d761933ddfdca71e96f6369a4527f441de9ba19614","shard":4},{"clip":"c45a0b79a93b8c364580d81dc8d86ad2489714dce9541b66dc38ecf690b9b6b8","coverage_160":429,"first":"2018-10-06T16:45:00","future":"849e24311f557e3042b6bdae45f259833dbfcd0f893359c70aa7e030d5bb2336","group":"Thunderstorm Wind","history":"7999b114b98b86612eabe16a85964bd45b0eca50487be4cd803749d914b4a4d5","id":"S784389","index":545,"issue":"2018-10-06T17:45:00","origin":12,"raw":"2a6462bc7b4ec621cce89c848aed16ef01fbd3d9c1682fc5b341f447092f92a0","shard":4},{"clip":"8f0c86a5db69a9a0ca474379313ddf3df1213c29a45f621693ac58638bbd667c","coverage_160":571,"first":"2018-08-30T21:35:00","future":"1ef1748e2978beaef47b53d0baf48181e6517e7b8828ec6ac4ca07b1bce6bee1","group":"Lightning","history":"32bbf2a30566565c6e537d0f8d1c9c6b68d91f4e90a9c3745c8534efc0cb5c25","id":"S771220","index":417,"issue":"2018-08-30T22:35:00","origin":12,"raw":"29edf6a84ee74475890025739a212cb267f46b625a1a4f9e376b526e84632c7f","shard":4},{"clip":"84d631087fffe0f5b4475b9853bd82e86e3f51a4f3410df493c230b73ef32507","first":"2019-08-20T16:55:00","future":"82ce9c5d3f7dc57181b1ae004484a2aaaa9b69897bde58312ac62fb6037770f6","group":"Thunderstorm Wind","history":"9949bae4891564ef176c07b95ceff07136bfcb0523d60ba7ed63dc77c567f6d8","id":"S850648","index":247,"issue":"2019-08-20T19:55:00","origin":36,"panel":"test","position":"low","raw":"aa96ba572136b7157c4150aa55bbdb2bcd9feb581e72008f240475ffec8d8502","shard":6},{"clip":"fecb3743073ed601f126d68d9234cb6145a14c97854fdcf83b2e083a3e942970","first":"2019-08-14T23:15:00","future":"f9e51dea1055ddfa305f02f1341e894d40cb317beb34c4a8560fa53a0401c9a1","group":"Flash Flood","history":"6658f9d16e625fd24cb402c999ff09fc5eb0339636a6745bc79bf700b07524e4","id":"S839048","index":390,"issue":"2019-08-15T00:15:00","origin":12,"panel":"test","position":"middle","raw":"86b62b2f1ff3f0c3a536814b114f0ff2bb4e780d87116bfbb2d44ebb7f73df1e","shard":6},{"clip":"266c0918c99af8b603b3aef538ca4c1381cbd42199830051f2fb46c8501787f5","first":"2019-03-09T15:15:00","future":"3db380d688927ab957330ed8935b459d87f4912c20d6d4a1d78686c0921fe812","group":"Flood","history":"f6b6c396db992faadb907a1895beae0b29720c8c7dcf01af5b0f8046c90b6bb0","id":"S805291","index":624,"issue":"2019-03-09T18:15:00","origin":36,"panel":"test","position":"high","raw":"bbe92b76a32006acdf2c139fc76c78b675e7540d38a42e2b52e256a8c3d51f26","shard":5},{"clip":"f03db355e970cc93fb8cafaa861d25a5defab84d0f72d8bc363454d745ef1723","first":"2019-10-19T08:02:05","future":"3f039d8007ab8f3481a1d3b5bdb2429925fa57fe2ee4fa2d5596513eb26c2ee9","group":"","history":"735867816de5e48825ee2e8da41d1be023d62007453ba646774e701cab51e356","id":"R19101910027275-0005","index":5,"issue":"2019-10-19T10:02:05","origin":24,"panel":"transfer","position":"low","raw":"4529b9fae33de353417c004c86754090d2afdf1b2ffcf67887a97afe748590e4","shard":7},{"clip":"ceba7f54f44c5aa3649058c5cccaddfc6bdb85546a08e2042824a2f1591365b6","first":"2019-11-24T14:25:00","future":"86da3bcb787aa61691ff3940166881bac09ec746eacd259d93e76caafeff0b71","group":"","history":"3c9e774d8ce8342c2b63a71f680967e8a40fe806c72e280a3eb16fb5c61d182e","id":"R19112416258080-0757","index":757,"issue":"2019-11-24T16:25:00","origin":24,"panel":"transfer","position":"middle","raw":"7e0a00e4a7fc1299b9eb6e2f6e116b8d173e051a0304fd984e87a9eb642411e6","shard":7},{"clip":"9398d1a07f5b34f950a9511c8e0cc22cf61bc10497d3d82c798fd9ee75a1f3b7","first":"2019-11-30T16:46:15","future":"5afefbd79deac99006b666980abd49e6c49ba84308cc33d6fb2f45de8b39af1e","group":"","history":"e26d0f30689878b917e863b40fde38bc7e1e90a0344a928448bfefea6e802965","id":"R19113018467743-2214","index":2214,"issue":"2019-11-30T18:46:15","origin":24,"panel":"transfer","position":"high","raw":"1c9992ebc6f212a6087935de9d64f31fbf47b4fbbe99a69fe2652d3deb9c399d","shard":7}],"files":{"R19101910027275-0005.avz":{"bytes":790215,"sha256":"7ccf85a28b4d475a2022ec29e0d0fcb93f0a8947034cb0083044b7f1ccb8d435"},"R19112416258080-0757.avz":{"bytes":558053,"sha256":"8c2ec52600aef5538aeaf4fed6517a5dbd8e7ba4d0cac849ac8f7b817786a111"},"R19113018467743-2214.avz":{"bytes":574170,"sha256":"986496363335ecb85e0c6849172da7ca8fca8341203834af6aa83384736eaf4c"},"S770190.avz":{"bytes":470511,"sha256":"9b5cfb9c5f61579fb9a8844e383c614528acbaac04e091ef44076444c9194278"},"S771220.avz":{"bytes":530650,"sha256":"9d7d60d9a47ab6b0af606a96301e26b3a20be352e9e3a9f7dcb4c511e5fc9141"},"S782022.avz":{"bytes":435818,"sha256":"1d2e1202fb36051eb346ab2d5c3dea33def2ea331e927333bc45cb1d3a646fe0"},"S784389.avz":{"bytes":468903,"sha256":"c40b0ff621616f21b1dd22c58026b08cf37264b14da4c3b26c8ac58981468463"},"S805291.avz":{"bytes":758141,"sha256":"f9308dfb346949092c40b9275868baec89c9e744e70bffb244ff8032c674918b"},"S839048.avz":{"bytes":281891,"sha256":"b1ab1c292e50f2206e40a8d9964457b64f4136e22485f6fd875f8d34adb29add"},"S850648.avz":{"bytes":657638,"sha256":"794fdd2de0511bdb8199ada8795f2822e06a58799286d1bd69a8041590ad3775"},"engine.wasm":{"bytes":21242,"sha256":"afb16b61b4afebf928b6aa821f248ba9db4ad2de57fb89300a4605a993fda449"},"network.avm":{"bytes":2846736,"sha256":"6187add583ab2d084e06503362b44fea6ef6e02e6111891389913f72696a4e17"},"peak.avz":{"bytes":57029,"sha256":"02c58236282222ed2f63c85bfaa4a52ace73781ca40b25e3755bb5f1916fb596"},"study.avz":{"bytes":317018,"sha256":"6ad256af8adb3122571d7e067520e1ecdbb412c8565f6a8866c25522374b9a63"}},"model":"a354f1aae71c639a5b168c91764f9641e055755d60634fdc32684cb9826aa45d","peak":{"context":[[0.7287240419112174,0.912770952453159,0.5300369631545384,-0.044996876557683835,-0.4295526725587169,-0.8296817436000956,-0.8673006648024169],[0.018431072704312386,-0.4102001544541326,-0.23411275793064254,-0.04531262805657816,0.13752920939272542,0.2897862256156374,0.2438790327286781],[0.01776468892710066,-0.2711839064671135,-0.23238226725449665,-0.13767459685326153,0.13520600012194967,0.2508499570113383,0.23742012451448144],[-0.6079486591646988,-0.4949437468612941,0.11643046914036273,0.40491519604559006,0.2453262190687425,0.21407937611015448,0.12214114566114197],[-0.6845601177388048,-0.6606520274360835,0.15798456841407965,0.7261437403369653,0.7503242828805476,0.09010575141087461,-0.37934619786758317],[-0.17466935954672438,-0.3328542294186223,-0.5147058212911323,-0.3123543766566615,0.26084444257987016,0.9622045923209543,0.11153475201231654],[0.05977361605380418,0.012970493913410954,-0.38365784624537363,-0.31934918922558614,-0.19871612041700248,0.4703891092177502,0.3585899367029985],[-0.11419708498462401,0.14855987242622223,-0.020487970831613522,0.1015667284343295,-0.03126473643055271,-0.06413024432640152,-0.020046564287359916]],"global":[[0.10924737143551086,0.2527042737756188,0.33758858146527027,0.3076400782039684,0.15877983652606337,-0.1895644216226487,-0.9763957197837794]]},"peakFit":"e0e2612960812985b6df8c9c6c3ef8ea7b5729c6a30e066dfb85287c9981b331","peakStudyBytes":140927,"retention":68,"studyBytes":777323}</script>
 <script type="application/octet-stream" id="asset-engine.wasm"></script>
 <script type="application/octet-stream" id="asset-network.avm"></script>
 <script type="application/octet-stream" id="asset-S770190.avz"></script>
@@ -3717,6 +5240,7 @@ body:has(dialog[open]) {
 <script type="application/octet-stream" id="asset-R19112416258080-0757.avz"></script>
 <script type="application/octet-stream" id="asset-R19113018467743-2214.avz"></script>
 <script type="application/octet-stream" id="asset-study.avz"></script>
+<script type="application/octet-stream" id="asset-peak.avz"></script>
 <script type="text/plain" id="worker-src">/* Shared by the dedicated worker and the Node parity test. */
 const AnvilEngine = (() => {
   "use strict";
@@ -4144,8 +5668,16 @@ const Views = (() => {
   }
   const vil = colorRamp(scan, 254);
   const prob = colorRamp(probability, 1024);
-  function legend(element, labels, radar) {
-    const stops = radar ? scan : probability;
+  const change = [
+    [0, "#7de2fa"],
+    [0.32, "#1a7499"],
+    [0.5, "#071826"],
+    [0.68, "#b25c40"],
+    [1, "#ffd494"],
+  ];
+  const difference = colorRamp(change, 1024);
+  function legend(element, labels, radar, scale = 0) {
+    const stops = scale ? change : radar ? scan : probability;
     const end = stops.at(-1)[0];
     element.style.background =
       "linear-gradient(90deg," +
@@ -4153,12 +5685,20 @@ const Views = (() => {
       ")";
     const codes = radar
       ? [0, 40, 74, 104, 133, 160, 190, 219, 254]
-      : [0, 0.25, 0.5, 0.75, 1];
+      : scale
+        ? [0, 0.5, 1]
+        : [0, 0.25, 0.5, 0.75, 1];
     labels.replaceChildren(
       ...codes.map((n) => {
         const s = document.createElement("span");
         s.style.left = (100 * n) / end + "%";
-        s.textContent = radar ? n : Math.round(100 * n) + "%";
+        s.textContent = scale
+          ? n === 0.5
+            ? "0"
+            : (n < 0.5 ? "−" : "+") + Number((100 * scale).toPrecision(2))
+          : radar
+            ? n
+            : Math.round(100 * n) + "%";
         return s;
       }),
     );
@@ -4172,12 +5712,19 @@ const Views = (() => {
   const bitmap = tmp.createImageData(side, side);
   const buf = new Uint32Array(bitmap.data.buffer);
 
-  function map(canvas, field, x, y, radar) {
+  function map(canvas, field, x, y, radar, scale = 0) {
     const ctx = canvas.getContext("2d", { alpha: false });
     for (let i = 0; i < buf.length; i++) {
-      buf[i] = radar
-        ? vil[field[i]]
-        : prob[Math.min(1024, Math.max(0, Math.round(field[i] * 1024)))];
+      buf[i] = scale
+        ? difference[
+            Math.min(
+              1024,
+              Math.max(0, Math.round(512 * (1 + field[i] / scale))),
+            )
+          ]
+        : radar
+          ? vil[field[i]]
+          : prob[Math.min(1024, Math.max(0, Math.round(field[i] * 1024)))];
     }
     tmp.putImageData(bitmap, 0, 0);
     ctx.imageSmoothingEnabled = false;
@@ -4564,6 +6111,69 @@ const ViewsURL = (() => {
     }
     return { state, idx, invalid };
   }
+  function peak(query) {
+    let invalid = false;
+    function get(key, accept, fallback) {
+      const entries = query.getAll(key);
+      if (!entries.length) return fallback;
+      if (entries.length !== 1 || !accept(entries[0])) {
+        invalid = true;
+        return fallback;
+      }
+      return entries[0];
+    }
+    const choice = (key, items) => get(key, (v) => items.includes(v), items[0]);
+    const number = (key, lo, hi, backup) =>
+      Number(
+        get(
+          key,
+          (v) =>
+            Number.isInteger(Number(v)) &&
+            String(Number(v)) === v &&
+            Number(v) >= lo &&
+            Number(v) <= hi,
+          String(backup),
+        ),
+      );
+    const state = {
+      mode: choice("tilt", ["context", "global", "demo"]),
+      power: number("power", -24, 24, -16),
+      field: choice("field", ["delta", "tilted", "raw"]),
+      measure: choice("metric", ["by", "point", "first", "run", "count"]),
+      seed: number("draw", 0, 65535, 0),
+      count: number("count", 0, 12, 0),
+    };
+    if (invalid) return { ...peak(new URLSearchParams()), invalid: true };
+    return { state, invalid };
+  }
+  function peakLink(location, config, selection, state, cn, option) {
+    const url = new URL(
+      link(
+        location,
+        config,
+        selection,
+        {
+          ...state,
+          method: "learned",
+          mode: "by",
+          fixed: config.retention / 100,
+        },
+        cn,
+      ),
+    );
+    for (const [key, value] of Object.entries({
+      tilt: option.mode,
+      power: option.power,
+      field: option.field,
+      metric: option.measure,
+      draw: option.seed,
+      count: option.count,
+    }))
+      url.searchParams.set(key, value);
+    if (peak(url.searchParams).invalid) throw new Error("Invalid peak view");
+    url.hash = "peak";
+    return url.href;
+  }
   function available(protocol, selection) {
     return (
       ["https:", "http:"].includes(protocol) &&
@@ -4690,6 +6300,8 @@ const ViewsURL = (() => {
   return Object.freeze({
     study,
     studyLink,
+    peak,
+    peakLink,
     available,
     read,
     link,
@@ -4890,6 +6502,1664 @@ const SpellView = (() => {
     return out.map((row) => row.join(",")).join("\n") + "\n";
   }
   return Object.freeze({ pending, draw, csv });
+})();
+/* Individual-cell inference under a weight on the maximum future category.
+   No observation after the issue time enters any function in this module. */
+const PeakLaw = (() => {
+  "use strict";
+  const T = 12,
+    K = 6,
+    C = 7,
+    pixels = 96 * 96;
+  const modes = Object.freeze(["context", "global", "demo"]);
+  const zeros = (n) => new Float64Array(n);
+  const integral = (x, lo, hi) => Number.isInteger(x) && lo <= x && x <= hi;
+
+  function rates(history, maxima) {
+    if (!(history instanceof Uint8Array) || history.length !== 26 * pixels)
+      throw new Error("Expected 13 pooled scans");
+    let a = 0,
+      b = 0,
+      c = 0,
+      d = 0;
+    for (let i = 0; i < pixels; i++) {
+      let top = 0;
+      for (let t = 0; t < 13; t++) {
+        const base = 2 * t * pixels + i;
+        const v = history[base];
+        if (v === 255 || v < history[base + pixels])
+          throw new Error("Missing or inconsistent history");
+        if (v > top) top = v;
+      }
+      maxima[i] = top;
+      const last = history[24 * pixels + i];
+      a += last >= 133;
+      b += last >= 181;
+      c += top >= 219;
+      d += history[i] >= 133;
+    }
+    const norm = (n) => Math.log1p(n) / Math.log1p(pixels);
+    return [norm(a), norm(b), norm(c), norm(a) - norm(d)];
+  }
+
+  function coefficients(rows, count) {
+    if (
+      !Array.isArray(rows) ||
+      rows.length !== count ||
+      rows.some(
+        (row) =>
+          !Array.isArray(row) ||
+          row.length !== C ||
+          !row.every(Number.isFinite),
+      )
+    )
+      throw new Error("Invalid adjustment");
+    return rows;
+  }
+
+  function relative(a, at) {
+    let mx = -Infinity;
+    for (let j = 0; j < C; j++) mx = Math.max(mx, a[at + j]);
+    if (!Number.isFinite(mx)) throw new Error("Nonfinite tilt");
+    for (let j = 0; j < C; j++)
+      a[at + j] = Math.exp(Math.max(-6, a[at + j] - mx));
+  }
+
+  function factors(history, fit) {
+    const b = coefficients(fit.context, 8);
+    const global = Float64Array.from(coefficients(fit.global, 1)[0]);
+    relative(global, 0);
+    const h = new Uint8Array(pixels),
+      context = zeros(pixels * C);
+    const fixed = rates(history, h);
+    const bias = b[0].map((intercept, k) =>
+      fixed.reduce((z, x, j) => z + x * b[j + 4][k], intercept),
+    );
+    for (let i = 0; i < pixels; i++) {
+      const now = history[24 * pixels + i] / 254;
+      const avg = history[25 * pixels + i] / 254;
+      const max = h[i] / 254;
+      for (let k = 0; k < C; k++)
+        context[C * i + k] =
+          bias[k] + now * b[1][k] + avg * b[2][k] + max * b[3][k];
+      relative(context, i * C);
+    }
+    return { global, context };
+  }
+
+  // Condition on the last refresh. Keep terms nonnegative even for tiny tails.
+  function terminal(point, keep, at, level, work) {
+    for (let t = 0; t < T; t++) {
+      let upper = 0,
+        survive = 1,
+        total = 0;
+      for (let s = t; s >= 0; s--) {
+        const cutoff = point[(s * K + level) * pixels + at];
+        if (cutoff > upper) upper = cutoff;
+        const earlier = s ? work[s - 1] : 0;
+        const rate = s ? keep[(s - 1) * pixels + at] : 0;
+        total += survive * (1 - rate) * (earlier + (1 - earlier) * upper);
+        survive *= rate;
+      }
+      work[t] = total;
+    }
+    return Math.min(1, work[T - 1]);
+  }
+
+  function prepare(history, point, keep, fit) {
+    if (point.length !== T * K * pixels || keep.length !== (T - 1) * pixels)
+      throw new Error("Wrong forecast field size");
+    for (let j = 0; j < point.length; j++) {
+      const p = point[j];
+      if (
+        !(p >= 0 && p <= 1) ||
+        (Math.floor(j / pixels) % K && p > point[j - pixels])
+      )
+        throw new Error("Unordered point probabilities");
+    }
+    if (!keep.every((r) => r >= 0 && r <= 1))
+      throw new Error("Invalid retention");
+    const weights = factors(history, fit);
+    const work = zeros(T),
+      prior = zeros(pixels * C);
+    for (let i = 0; i < pixels; i++) {
+      let previous = 1;
+      for (let k = 0; k < K; k++) {
+        const tail = terminal(point, keep, i, k, work);
+        prior[i * C + k] = Math.max(0, previous - tail);
+        previous = tail;
+      }
+      prior[i * C + K] = previous;
+    }
+    return { point, keep, prior, ...weights };
+  }
+
+  function adjustment(field, mode, power) {
+    if (!modes.includes(mode) || !integral(power, -24, 24))
+      throw new Error("Invalid peak settings");
+    if (mode !== "demo") return field[mode];
+    const v = zeros(C).fill(1);
+    v[K] = 2 ** (power / 8);
+    return v;
+  }
+
+  function surface(field, mode, power, k) {
+    if (!integral(k, 0, K - 1)) throw new Error("Invalid level");
+    const w = adjustment(field, mode, power);
+    const raw = zeros(pixels),
+      tilted = zeros(pixels),
+      delta = zeros(pixels);
+    for (let i = 0; i < pixels; i++) {
+      let z = 0,
+        any = 0,
+        weighted = 0;
+      const base = i * C,
+        start = w.length === C ? 0 : base;
+      for (let m = 0; m < C; m++) {
+        const q = field.prior[base + m],
+          mass = q * w[start + m];
+        z += mass;
+        if (m > k) {
+          any += q;
+          weighted += mass;
+        }
+      }
+      raw[i] = any;
+      tilted[i] = weighted / z;
+      delta[i] = tilted[i] - raw[i];
+    }
+    return { raw, tilted, delta };
+  }
+
+  function partition(p, r) {
+    if (
+      p.length !== T * K ||
+      r.length !== T - 1 ||
+      !r.every((v) => v >= 0 && v <= 1)
+    )
+      throw new Error("Bad cell layout");
+    const lows = [...new Set([0, ...p, 1])].sort((a, b) => a - b);
+    const n = lows.length - 1,
+      width = zeros(n);
+    const category = new Uint8Array(T * n);
+    for (let j = 0; j < n; j++) width[j] = lows[j + 1] - lows[j];
+    for (let i = 0; i < p.length; i++) {
+      if (!(p[i] >= 0 && p[i] <= 1) || (i % K && p[i] > p[i - 1]))
+        throw new Error("Expected ordered probabilities");
+      const at = Math.floor(i / K) * n;
+      for (let j = 0; j < n && lows[j] < p[i]; j++) category[at + j]++;
+    }
+    return { category, width, n, r };
+  }
+
+  function suffix(bands, w) {
+    if (w.length !== C || !w.every((x) => Number.isFinite(x) && x > 0))
+      throw new Error("Invalid path weight");
+    const { n, category, width, r } = bands;
+    const values = Array.from({ length: T }, () => zeros(n * C));
+    for (let j = 0; j < n; j++) values[T - 1].set(w, j * C);
+    for (let t = T - 1; t > 0; t--) {
+      const rate = r[t - 1],
+        now = values[t],
+        before = values[t - 1];
+      for (let m = 0; m < C; m++) {
+        let fresh = 0;
+        for (let j = 0; j < n; j++) {
+          const next = now[j * C + Math.max(m, category[t * n + j])];
+          fresh += next * width[j];
+          before[j * C + m] = rate * next;
+        }
+        for (let j = 0; j < n; j++) before[j * C + m] += (1 - rate) * fresh;
+      }
+    }
+    let z = 0;
+    for (let j = 0; j < n; j++) z += width[j] * values[0][j * C + category[j]];
+    if (!(z > 0 && Number.isFinite(z)))
+      throw new Error("Invalid weight normalizer");
+    return { values, z };
+  }
+
+  function curves(bands, posterior, k, length) {
+    if (!integral(k, 0, K - 1) || !integral(length, 1, T))
+      throw new Error("Invalid query");
+    const { n, width, category, r } = bands,
+      { values, z } = posterior;
+    const point = zeros(T),
+      by = zeros(T),
+      first = zeros(T),
+      run = zeros(T);
+    const count = zeros(T + 1),
+      peak = zeros(C);
+    // Two counters share the same (rank band, maximum) state. The second
+    // one absorbs the first completion of a qualifying consecutive run.
+    const start = T + 1,
+      cols = start + length,
+      size = C * cols;
+    let state = zeros(n * size),
+      next = zeros(n * size);
+    const mix = zeros(size);
+    for (let j = 0; j < n; j++) {
+      state[j * size] = width[j];
+      state[j * size + start] = width[j];
+    }
+    for (let t = 0; t < T; t++) {
+      const rate = t ? r[t - 1] : 1;
+      mix.fill(0);
+      if (rate !== 1)
+        for (let j = 0; j < n; j++)
+          for (let i = 0; i < size; i++) mix[i] += state[j * size + i];
+      next.fill(0);
+      for (let j = 0; j < n; j++) {
+        const c = category[t * n + j],
+          hit = Number(c > k),
+          fresh = (1 - rate) * width[j];
+        for (let m = 0; m < C; m++) {
+          const to = Math.max(c, m),
+            old = m * cols,
+            from = j * size + old;
+          const dest = j * size + to * cols,
+            ratio = values[t][j * C + to] / z;
+          for (let d = 0; d <= t; d++) {
+            const mass = rate * state[from + d] + fresh * mix[old + d];
+            next[dest + d + hit] += mass;
+            const tilted = mass * ratio;
+            if (hit) {
+              point[t] += tilted;
+              if (!d) first[t] += tilted;
+            }
+            if (t === T - 1) {
+              count[d + hit] += tilted;
+              peak[to] += tilted;
+            }
+          }
+          for (let d = 0; d < length && d <= t; d++) {
+            const mass =
+              rate * state[from + start + d] + fresh * mix[old + start + d];
+            if (hit && d + 1 === length) run[t] += mass * ratio;
+            else next[dest + start + (hit ? d + 1 : 0)] += mass;
+          }
+        }
+      }
+      by[t] = (t ? by[t - 1] : 0) + first[t];
+      if (t) run[t] += run[t - 1];
+      [next, state] = [state, next];
+    }
+    const expected = point.reduce((sum, v) => sum + v, 0);
+    return { point, by, first, run, count, peak, expected };
+  }
+
+  // Deterministic uniforms for reproducible, illustrative posterior draws.
+  function sample(bands, posterior, seed, draws) {
+    if (!integral(seed, 0, 65535) || !integral(draws, 0, 128))
+      throw new Error("Invalid sample settings");
+    const { n, width, category, r } = bands;
+    let state = (seed + 1) >>> 0;
+    function uniform() {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let a = state;
+      a = Math.imul(a ^ (a >>> 15), a | 1);
+      a ^= a + Math.imul(a ^ (a >>> 7), a | 61);
+      return ((a ^ (a >>> 14)) >>> 0) / 4294967296;
+    }
+    const mass = zeros(n);
+    return Array.from({ length: draws }, () => {
+      let band = 0,
+        top = 0;
+      const row = new Uint8Array(T);
+      for (let t = 0; t < T; t++) {
+        let total = 0;
+        const rate = t ? r[t - 1] : 0;
+        for (let j = 0; j < n; j++) {
+          const next = Math.max(top, category[t * n + j]);
+          const factor = posterior.values[t][j * C + next];
+          total += ((j === band ? rate : 0) + (1 - rate) * width[j]) * factor;
+          mass[j] = total;
+        }
+        const u = uniform() * total;
+        band = 0;
+        while (band < n - 1 && u >= mass[band]) band++;
+        row[t] = category[t * n + band];
+        top = Math.max(top, row[t]);
+      }
+      return row;
+    });
+  }
+
+  function compare(p, r, w, k, length, seed = 0, draws = 8) {
+    const bands = partition(p, r);
+    const a = suffix(bands, zeros(C).fill(1));
+    const b = suffix(bands, w);
+    return {
+      raw: curves(bands, a, k, length),
+      tilted: curves(bands, b, k, length),
+      weights: Float64Array.from(w),
+      paths: sample(bands, b, seed, draws),
+    };
+  }
+
+  function inspect(field, mode, power, cell, k, length, seed) {
+    if (!integral(cell, 0, pixels - 1)) throw new Error("Invalid cell");
+    const w = adjustment(field, mode, power);
+    const start = w.length === C ? 0 : cell * C;
+    const series = (array, n) =>
+      Float64Array.from({ length: n }, (_, t) => array[t * pixels + cell]);
+    return compare(
+      series(field.point, K * T),
+      series(field.keep, T - 1),
+      w.subarray(start, start + C),
+      k,
+      length,
+      seed,
+    );
+  }
+  return Object.freeze({ prepare, surface, compare, inspect, modes });
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = PeakLaw;
+/* Presentation layer. Only the lab's already available forecast is read. */
+const PeakView = (() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const each = (s, action) => document.querySelectorAll(s).forEach(action);
+  const put = (id, value) => {
+    $(id).textContent = value;
+  };
+  const levels = ViewsURL.levels;
+  const labels = [
+    "0–15",
+    "16–73",
+    "74–132",
+    "133–159",
+    "160–180",
+    "181–218",
+    "219+",
+  ];
+  const palette = [
+    "#183346",
+    "#205d81",
+    "#1a959f",
+    "#62cb89",
+    "#ebd668",
+    "#fa954f",
+    "#f05b91",
+  ];
+  const modes = ["by", "point", "first", "run", "count"];
+  let api,
+    setting,
+    model = null,
+    forecast = null,
+    grid = null,
+    gridKey = "",
+    curve = null,
+    curveKey = "";
+  const tr = (en, zh) => api.tr(en, zh);
+  const pct = (x) => {
+    const v = 100 * Math.max(0, Math.min(1, x));
+    if (v === 0 || v === 100) return v + "%";
+    if (v < 0.001) return "<0.001%";
+    if (v > 99.999) return ">99.999%";
+    return v.toFixed(v < 1 || v > 99 ? 3 : 2) + "%";
+  };
+  function difference(x, unit = true) {
+    const v = x * 100,
+      abs = Math.abs(v);
+    const suffix = unit ? tr(" pp", " 个百分点") : "";
+    if (abs < 1e-10) return "0" + suffix;
+    const rounded = abs < 0.001 ? "<0.001" : abs.toFixed(abs < 1 ? 3 : 2);
+    return (v > 0 ? "+" : "−") + rounded + suffix;
+  }
+  const change = (btn, on) => btn.setAttribute("aria-pressed", String(on));
+  function reset() {
+    model = forecast = grid = curve = null;
+    gridKey = curveKey = "";
+    $("peak-ready").hidden = true;
+    $("peak-pending").hidden = false;
+    $("peak-csv").disabled = $("peak-share").disabled = true;
+  }
+
+  function options() {
+    $("pk-weight").value = String(setting.power);
+    put("pk-factor", Number((2 ** (setting.power / 8)).toFixed(3)) + "×");
+    $("pk-weight").setAttribute("aria-valuetext", $("pk-factor").textContent);
+    $("pk-odds").hidden = setting.mode !== "demo";
+    $("pk-metric").value = setting.measure;
+    const text = {
+      context: tr(
+        "Use current intensity and the past hour’s radar coverage to adjust each cell.",
+        "按格点当前强度和过去一小时的回波覆盖情况修正。",
+      ),
+      global: tr(
+        "Apply one fitted set of peak weights to every cell.",
+        "所有格点共用同一组拟合得出的峰值权重。",
+      ),
+      demo: tr(
+        "Adjust the odds of reaching 219 by +60 min. Other paths keep unit weight.",
+        "只改变一小时内达到 219 的轨迹权重，其他轨迹保持原权重。",
+      ),
+    };
+    put("pk-explain", text[setting.mode]);
+    each("[data-pk-mode]", (b) => change(b, setting.mode === b.dataset.pkMode));
+    each("[data-pk-map]", (b) => change(b, setting.field === b.dataset.pkMap));
+    each("[data-pk-key]", (b) =>
+      change(b, setting.measure === b.dataset.pkKey),
+    );
+    $("pk-run").value = String(api.state.length);
+    $("pk-odds")
+      .closest("section")
+      .querySelector(".pk-modes")
+      .setAttribute("aria-label", tr("Peak adjustment", "峰值修正方式"));
+    document
+      .querySelector(".pk-map-options")
+      .setAttribute("aria-label", tr("Map", "地图"));
+  }
+
+  function map(state, cell) {
+    const scale = setting.field === "delta" ? grid.scale : 0;
+    Views.map(
+      $("peak-map"),
+      grid[setting.field],
+      state.x,
+      state.y,
+      false,
+      scale,
+    );
+    Views.legend($("pk-ramp"), $("pk-ticks"), false, scale);
+    put("pk-map-unit", scale ? tr("pp", "百分点") : "P");
+    $("pk-map-unit").title = scale
+      ? tr("Percentage points", "百分点")
+      : tr("Probability", "概率");
+    const coord = state.x + ", " + state.y;
+    put("pk-coords", coord);
+    const name = scale
+      ? tr("Change", "变化量")
+      : setting.field === "raw"
+        ? tr("Original", "原模型")
+        : tr("Adjusted", "修正后");
+    const v = scale
+      ? difference(grid.delta[cell])
+      : pct(grid[setting.field][cell]);
+    $("peak-map").setAttribute(
+      "aria-label",
+      name +
+        " · " +
+        coord +
+        " · " +
+        v +
+        tr(". Click or use arrows to move.", "。点击或使用方向键移动。"),
+    );
+    $("pk-cell").setAttribute(
+      "aria-label",
+      tr("Go to cell, current ", "跳转格点，当前 ") + coord,
+    );
+    $("pk-largest").disabled = grid.max < 1e-12;
+  }
+
+  function cards(state, cell, future) {
+    put(
+      "pk-site",
+      tr("Cell ", "格点 ") +
+        state.x +
+        ", " +
+        state.y +
+        "  ·  VIL ≥ " +
+        levels[state.k],
+    );
+    const index = future
+      ? future.findIndex((a) => a[cell] >= levels[state.k])
+      : -1;
+    const observed = future
+      ? index < 0
+        ? tr("No observed hit", "实测未越线")
+        : tr("First observed hit +", "实测首次越线 +") +
+          (index + 1) * 5 +
+          tr(" min", " 分钟")
+      : tr("Observations unavailable", "暂无后续实测");
+    put("pk-observation", observed);
+    put(
+      "pk-run-label",
+      tr("Run of ", "至少连续 ") + state.length + tr(" or more", " 帧"),
+    );
+    each("[data-pk-key]", (b) => {
+      const m = b.dataset.pkKey,
+        mean = m === "count";
+      const get = (law) => (mean ? law.expected : law[m][11]);
+      const display = (v) => (mean ? v.toFixed(3) : pct(v));
+      const a = get(curve.raw),
+        z = get(curve.tilted);
+      b.querySelector("strong").textContent = display(z);
+      const baseline = b.querySelector("small");
+      baseline.textContent = tr("Original ", "原模型 ");
+      const value = document.createElement("b");
+      value.textContent = display(a);
+      baseline.append(value);
+    });
+  }
+
+  function chart(state) {
+    const m = setting.measure,
+      count = m === "count";
+    const a = curve.raw[m],
+      b = curve.tilted[m];
+    const i = count ? setting.count : state.lead - 1;
+    const axis = (j) => (count ? String(j) : "+" + (j + 1) * 5);
+    const description = count
+      ? tr("Exactly ", "恰好 ") + i + tr(i === 1 ? " hit" : " hits", " 帧")
+      : axis(i) + tr(" min", " 分钟");
+    const bars = count || m === "first";
+    // Work in CSS pixels so narrow screens keep legible labels, separated
+    // bars and a lead selector aligned with the chart after a resize.
+    const graph = $("pk-plot");
+    const width = graph.clientWidth;
+    if (!width) return;
+    const high = Math.max(0.00001, ...a, ...b);
+    const magnitude = 10 ** Math.floor(Math.log10(high / 4));
+    const step = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6.25, 7.5, 8, 10].find(
+      (n) => n * magnitude >= high / 4 - 1e-13,
+    );
+    const maximum = Math.min(1, 4 * step * magnitude);
+    const height = Math.round(Math.min(224, Math.max(165, width * 0.31)));
+    const label = (v) => Number((v * 100).toFixed(7)) + "%";
+    const ticks = Array.from({ length: 5 }, (_, j) => label((maximum * j) / 4));
+    const left = Math.max(45, Math.max(...ticks.map((t) => t.length)) * 7 + 21);
+    const right = width - 17,
+      top = 14,
+      base = height - 29;
+    const dx = (right - left) / (a.length - 1);
+    const bar = Math.max(2, Math.min(11, (dx - 5) / 2));
+    const cursor = Math.min(dx - 1, 29);
+    graph.setAttribute("viewBox", "0 0 " + width + " " + height);
+    graph.dataset.start = left;
+    graph.dataset.end = right;
+    const x = (j) => left + j * dx;
+    const y = (v) => base - ((base - top) * v) / maximum;
+    let svg = "";
+    for (let j = 0; j <= 4; j++) {
+      const h = y((maximum * j) / 4);
+      svg += `<path d="M${left} ${h}H${right}" class="pk-grid"/>`;
+      svg += `<text x="${left - 17}" y="${h + 4}" text-anchor="end">${ticks[j]}</text>`;
+    }
+    svg += `<rect x="${x(i) - cursor / 2}" width="${cursor}" y="3" height="${base}" rx="4" class="pk-cursor"/>`;
+    const stride = Math.ceil((count ? 20 : 29) / dx);
+    for (let j = 0; j < a.length; j++) {
+      if (j === a.length - 1 || (j % stride === 0 && j + stride < a.length))
+        svg += `<text x="${x(j)}" y="${height - 7}" text-anchor="middle">${axis(j)}</text>`;
+    }
+    for (const [series, css, direction] of [
+      [a, "pk-before", -1],
+      [b, "pk-after", 1],
+    ]) {
+      if (bars) {
+        for (let j = 0; j < series.length; j++)
+          svg += `<rect x="${x(j) + (direction < 0 ? -bar - 1 : 1)}" y="${y(series[j])}" width="${bar}" height="${Math.max(0, base - y(series[j]))}" rx="1.5" class="${css}"/>`;
+      } else {
+        const pts = Array.from(series, (v, j) => x(j) + "," + y(v)).join(" ");
+        svg += `<polyline class="${css}" points="${pts}"/>`;
+        for (let j = 0; j < series.length; j++)
+          svg += `<circle class="${css}" cx="${x(j)}" cy="${y(series[j])}" r="${j === i ? 5 : 2.9}"/>`;
+      }
+    }
+    $("pk-plot").innerHTML = svg;
+    $("pk-plot").setAttribute(
+      "aria-label",
+      $("pk-metric").selectedOptions[0].textContent +
+        " · " +
+        description +
+        " · " +
+        pct(a[i]) +
+        " → " +
+        pct(b[i]),
+    );
+    const slider = $("pk-lead");
+    slider.style.width = `calc(100% - ${left + width - right - 16}px)`;
+    slider.style.marginLeft = left - 8 + "px";
+    slider.min = count ? "0" : "1";
+    slider.value = String(count ? setting.count : state.lead);
+    slider.setAttribute(
+      "aria-label",
+      tr(count ? "Hit count" : "Lead time", count ? "越线次数" : "预报时效"),
+    );
+    slider.setAttribute("aria-valuetext", description);
+    put("pk-at", description);
+    put("pk-start", pct(a[i]));
+    put("pk-end", pct(b[i]));
+    put("pk-diff", difference(b[i] - a[i]));
+    const info = {
+      by: tr(
+        "At least one hit from +5 min through the selected lead.",
+        "从第 5 分钟到选定时刻，至少有一帧越线。",
+      ),
+      point: tr(
+        "Only the selected scan counts. Earlier hits may have faded.",
+        "只看所选这一帧。中途的回波可能已经减弱。",
+      ),
+      first:
+        tr(
+          "The selected scan is the first future hit.",
+          "到选中帧才首次越线。",
+        ) +
+        tr(" No hit by +60 min ", "一小时内未越线 ") +
+        pct(curve.raw.count[0]) +
+        " → " +
+        pct(curve.tilted.count[0]) +
+        tr(".", "。"),
+      run: tr(
+        "A qualifying run must start and finish within the selected window.",
+        "连续越线的起点和终点都要落在所选时段内。",
+      ),
+      count: tr(
+        "Exact hit count over all 12 future scans. Gaps are allowed.",
+        "统计未来 12 帧内恰好越线几次，允许中断。",
+      ),
+    };
+    put("pk-note", info[m]);
+  }
+
+  function peaks(state) {
+    const before = curve.raw.peak,
+      after = curve.tilted.peak;
+    const top = Math.max(...before, ...after);
+    let table = `<table><thead><tr><th>VIL</th><th>${tr("Original", "原模型")}</th><th>${tr("Adjusted", "修正后")}</th></tr></thead><tbody>`;
+    for (let m = 0; m < 7; m++) {
+      table += `<tr class="${m > state.k ? "pk-above" : ""}"><th scope="row"><i style="background:${palette[m]}"></i>${labels[m]}</th>`;
+      for (const [value, tint] of [
+        [before[m], "pre"],
+        [after[m], "post"],
+      ])
+        table += `<td><div><span class="pk-band ${tint}"><b style="width:${(100 * value) / top}%"></b></span><span>${pct(value)}</span></div></td>`;
+      table += "</tr>";
+    }
+    $("pk-hist").innerHTML = table + "</tbody></table>";
+  }
+
+  function tracks(state, cell, future) {
+    let html = "<table><thead><tr><th>" + tr("min", "分钟") + "</th>";
+    for (let j = 1; j <= 12; j++) html += "<th scope='col'>" + j * 5 + "</th>";
+    html += "</tr></thead><tbody>";
+    function row(label, cats, actual) {
+      html += `<tr class="${actual ? "pk-observed" : ""}"><th scope="row">${label}</th>`;
+      for (let j = 0; j < cats.length; j++) {
+        const c = cats[j];
+        const hint = "+" + 5 * (j + 1) + " · VIL " + labels[c];
+        html += `<td title="${hint}" style="background:${palette[c]}" class="${c > state.k ? "pk-hit" : ""}"><span class="sr">${labels[c]}</span></td>`;
+      }
+      html += "</tr>";
+    }
+    curve.paths.forEach((line, i) => row(i + 1, line, false));
+    if (future)
+      row(
+        tr("Obs.", "实测"),
+        future.map((v) => levels.filter((level) => v[cell] >= level).length),
+        true,
+      );
+    $("pk-tracks").innerHTML = html + "</tbody></table>";
+    $("pk-colors").innerHTML = labels
+      .map(
+        (label, j) =>
+          `<span><i style="background:${palette[j]}"></i>${label}</span>`,
+      )
+      .join("");
+    put(
+      "pk-track-note",
+      tr("Draw ", "抽样组 ") +
+        (setting.seed + 1) +
+        tr(
+          " · Dots mark hits. Each row is one possible future at this cell. Curves use exact probabilities.",
+          " · 圆点表示越线。每行是一条可能的未来轨迹，曲线采用精确概率。",
+        ),
+    );
+  }
+
+  function save() {
+    if (!curve) return;
+    const { state, source } = api;
+    const sourceTag = source();
+    const lines = [
+      "source,origin,x,y,level,adjustment,manual_log2,run_length,model_sha256,fit_sha256,query,index,index_unit,original,adjusted,path_weight",
+    ];
+    const head = [
+      sourceTag,
+      state.origin,
+      state.x,
+      state.y,
+      levels[state.k],
+      setting.mode,
+      setting.mode === "demo" ? setting.power / 8 : "",
+      state.length,
+      api.config.model,
+      setting.mode === "demo" ? "" : api.config.peakFit,
+    ];
+    for (const key of [...modes, "peak"]) {
+      const unit =
+        key === "count" ? "hits" : key === "peak" ? "category" : "min";
+      const raw = curve.raw[key];
+      for (let i = 0; i < raw.length; i++) {
+        const index = ["peak", "count"].includes(key) ? i : (i + 1) * 5;
+        lines.push(
+          [
+            ...head,
+            key,
+            index,
+            unit,
+            raw[i],
+            curve.tilted[key][i],
+            key === "peak" ? curve.weights[i] : "",
+          ].join(","),
+        );
+      }
+    }
+    lines.push(
+      [
+        ...head,
+        "expected",
+        "",
+        "",
+        curve.raw.expected,
+        curve.tilted.expected,
+        "",
+      ].join(","),
+    );
+    api.save(
+      api.prefix() + "-peak-" + state.x + "-" + state.y + ".csv",
+      lines.join("\n") + "\n",
+      "text/csv",
+    );
+  }
+
+  function draw() {
+    if (!api || $("peak").hidden) return;
+    const { state, config } = api;
+    const { answer, observed, future, selection, available } = api.read();
+    $("peak-share").hidden = !ViewsURL.available(location.protocol, selection);
+    put("peak-status", $("error").hidden ? $("progress").textContent : "");
+    if (!available || !answer || !observed) {
+      reset();
+      return;
+    }
+    if (forecast !== answer) {
+      gridKey = curveKey = "";
+      model = PeakLaw.prepare(observed, answer.point, answer.keep, config.peak);
+      forecast = answer;
+    }
+    const site = state.y * 96 + state.x;
+    const current = [setting.mode, setting.power, state.k].join("/");
+    if (current !== gridKey) {
+      grid = PeakLaw.surface(model, setting.mode, setting.power, state.k);
+      grid.max = 0;
+      grid.at = 0;
+      for (let i = 0; i < grid.delta.length; i++) {
+        const d = Math.abs(grid.delta[i]);
+        if (d > grid.max) {
+          grid.at = i;
+          grid.max = d;
+        }
+      }
+      const scale = Math.max(1e-5, grid.max);
+      const base = 10 ** Math.floor(Math.log10(scale));
+      grid.scale = (Math.ceil((scale / base) * 10) * base) / 10;
+      gridKey = current;
+    }
+    const query = [gridKey, site, state.length, setting.seed].join("/");
+    if (query !== curveKey) {
+      curve = PeakLaw.inspect(
+        model,
+        setting.mode,
+        setting.power,
+        site,
+        state.k,
+        state.length,
+        setting.seed,
+      );
+      if (Math.abs(curve.tilted.by[11] - grid.tilted[site]) > 1e-10)
+        throw new Error("Peak field and selected cell differ");
+      curveKey = query;
+    }
+    $("peak-pending").hidden = true;
+    $("peak-ready").hidden = false;
+    $("peak-share").disabled = $("peak-csv").disabled = false;
+    options();
+    map(state, site);
+    cards(state, site, future);
+    chart(state);
+    peaks(state);
+    tracks(state, site, future);
+  }
+
+  function setup(adapter, initial) {
+    api = adapter;
+    setting = initial;
+    const state = api.state;
+    for (let j = 1; j <= 12; j++) $("pk-run").add(new Option(String(j), j));
+    each(
+      "[data-pk-map]",
+      (b) =>
+        (b.onclick = () => {
+          setting.field = b.dataset.pkMap;
+          draw();
+        }),
+    );
+    each(
+      "[data-pk-mode]",
+      (b) =>
+        (b.onclick = () => {
+          setting.mode = b.dataset.pkMode;
+          draw();
+        }),
+    );
+    each(
+      "[data-pk-key]",
+      (b) =>
+        (b.onclick = () => {
+          setting.measure = b.dataset.pkKey;
+          draw();
+        }),
+    );
+    $("pk-weight").oninput = (e) => {
+      setting.power = Number(e.target.value);
+      draw();
+    };
+    $("pk-neutral").onclick = () => {
+      setting.power = 0;
+      draw();
+    };
+    $("pk-cell").onclick = () => $("coords").click();
+    $("pk-largest").onclick = () =>
+      api.cell(grid.at % 96, Math.floor(grid.at / 96));
+    $("pk-reset").onclick = () => api.cell(48, 48);
+    $("pk-next").onclick = () => {
+      setting.seed = (setting.seed + 1) % 65536;
+      draw();
+    };
+    $("pk-metric").onchange = (e) => {
+      setting.measure = e.target.value;
+      draw();
+    };
+    $("pk-run").onchange = (e) => {
+      setting.measure = "run";
+      state.length = Number(e.target.value);
+      api.sync();
+    };
+    function choose(value) {
+      if (setting.measure === "count") {
+        setting.count = value;
+        draw();
+      } else api.lead(value);
+    }
+    $("pk-lead").oninput = (e) => choose(Number(e.target.value));
+    $("pk-plot").onclick = (e) => {
+      const svg = $("pk-plot");
+      const pt = svg.createSVGPoint();
+      pt.x = e.clientX;
+      pt.y = e.clientY;
+      const x = pt.matrixTransform(svg.getScreenCTM().inverse()).x;
+      const left = Number(svg.dataset.start);
+      const frac = Math.min(
+        1,
+        Math.max(0, (x - left) / (Number(svg.dataset.end) - left)),
+      );
+      choose(
+        setting.measure === "count"
+          ? Math.round(12 * frac)
+          : 1 + Math.round(11 * frac),
+      );
+    };
+    // Changing the viewBox may alter the SVG's own height. Redraw outside
+    // the resize delivery cycle, coalescing consecutive width changes.
+    let frame = null;
+    new ResizeObserver(() => {
+      const plot = $("pk-plot");
+      if (
+        frame !== null ||
+        !curve ||
+        !plot.clientWidth ||
+        plot.clientWidth === plot.viewBox.baseVal.width
+      )
+        return;
+      frame = requestAnimationFrame(() => {
+        frame = null;
+        if (
+          curve &&
+          plot.clientWidth &&
+          plot.clientWidth !== plot.viewBox.baseVal.width
+        )
+          chart(state);
+      });
+    }).observe($("pk-plot"));
+    $("peak-csv").onclick = save;
+    $("peak-share").onclick = () => api.share(setting);
+  }
+  return Object.freeze({ draw, setup, reset });
+})();
+/* Pure table and URL helpers for the follow-up study. */
+const PeakStats = (() => {
+  "use strict";
+  const periods = ["jan-apr", "may-aug", "sep"];
+  const levels = [16, 74, 133, 160, 181, 219];
+  const pairs = ["context-vs-raw", "global-vs-raw", "context-vs-global"];
+  const outcomes = ["peak", "point", "by", "first", "level"];
+  const choices = {
+    period: periods,
+    pair: pairs,
+    score: outcomes,
+    gap: [8, 16],
+    target: [...levels].reverse(),
+    bin: ["context", "global", "raw"],
+    expanded: [0, 1],
+  };
+  const defaults = () =>
+    Object.fromEntries(Object.entries(choices).map(([k, a]) => [k, a[0]]));
+  function read(query) {
+    const state = defaults();
+    for (const [key, options] of Object.entries(choices)) {
+      const entries = query.getAll(key);
+      if (!entries.length) continue;
+      const val = options.find((x) => String(x) === entries[0]);
+      if (entries.length !== 1 || val === undefined)
+        return { state: defaults(), invalid: true };
+      state[key] = val;
+    }
+    return { state, invalid: false };
+  }
+  function link(location, state, cn) {
+    if (!["http:", "https:"].includes(location.protocol))
+      throw new Error("A web URL is required");
+    const url = new URL(location.pathname, location.origin);
+    if (url.origin !== location.origin) throw new Error("Invalid page path");
+    url.searchParams.set("lang", cn ? "zh" : "en");
+    for (const [key, options] of Object.entries(choices)) {
+      if (!options.includes(state[key]))
+        throw new Error("Unknown study choice");
+      url.searchParams.set(key, state[key]);
+    }
+    url.hash = "peak-study";
+    return url.href;
+  }
+  function contrast(report, state, period = state.period) {
+    const panel = report.panels[period],
+      gap = panel.gaps[state.gap];
+    const [method, base] = state.pair.split("-vs-");
+    const key = state.score === "level" ? "brier-" + state.target : state.score;
+    const lookup = (name) =>
+      state.score === "level"
+        ? panel.methods[name].brier[levels.indexOf(state.target)]
+        : panel.methods[name][key];
+    const row = gap[state.pair][key];
+    return {
+      method,
+      base,
+      row,
+      gap,
+      original: lookup(base),
+      adjusted: lookup(method),
+      panel,
+      period,
+      primary:
+        period === "jan-apr" &&
+        state.pair === "context-vs-raw" &&
+        state.gap === 8 &&
+        key === "peak",
+    };
+  }
+  function calibration(report, state, method) {
+    const i = levels.indexOf(state.target);
+    const bins = report.panels[state.period].bins[method][i];
+    return bins.map(([n, y, p, b], j) => ({
+      lo: report.edges[j],
+      hi: report.edges[j + 1],
+      n,
+      y,
+      p,
+      b,
+      forecast: n ? p / n : null,
+      observed: n ? y / n : null,
+      brier: n ? b / n : null,
+    }));
+  }
+  function intervals(report, state) {
+    const entries = periods.map((p) => contrast(report, state, p));
+    const bounds = entries
+      .flatMap(({ row }) => [row.skill_pct, ...(row.skill_ci_pct || [])])
+      .filter(Number.isFinite);
+    const extent = Math.max(0.001, ...bounds.map(Math.abs));
+    const unit = 10 ** Math.floor(Math.log10(extent));
+    const limit = (Math.ceil((extent / unit) * 4) * unit) / 4;
+    return { entries, limit, percent: (value) => 50 + (50 * value) / limit };
+  }
+  // Parts use the common six-level reference. A threshold-specific relative
+  // skill has a different denominator and does not add up to the peak skill.
+  function contributions(report, state) {
+    const [method, base] = state.pair.split("-vs-");
+    function terms(period) {
+      const models = report.panels[period].methods;
+      const denominator = levels.length * models[base].peak;
+      return levels.map((level, k) =>
+        denominator > 0
+          ? (100 * (models[base].brier[k] - models[method].brier[k])) /
+            denominator
+          : null,
+      );
+    }
+    const values = terms(state.period);
+    const extent = Math.max(...periods.flatMap(terms).map(Math.abs), 1e-8);
+    const unit = 10 ** Math.floor(Math.log10(extent));
+    const scale = (Math.ceil((4 * extent) / unit) * unit) / 4;
+    return { values, scale };
+  }
+  function csv(rows) {
+    // Labels are fixed by the public tables. Do not accept arbitrary user text.
+    return rows.map((row) => row.join(",")).join("\n") + "\n";
+  }
+  function comparisonCSV(report) {
+    const rows = [
+      [
+        "period",
+        "clips",
+        "issues",
+        "hours",
+        "blocks",
+        "pair",
+        "outcome",
+        "primary",
+        "candidate",
+        "reference",
+        "improvement",
+        "improvement_low",
+        "improvement_high",
+        "skill_pct",
+        "skill_low_pct",
+        "skill_high_pct",
+        "omit_low",
+        "omit_high",
+        "wins",
+        "ties",
+        "losses",
+        "observed",
+        "pred_candidate",
+        "pred_reference",
+        "peak_contribution_pp",
+        "cases_sha256",
+      ],
+    ];
+    for (const period of periods)
+      for (const pair of pairs)
+        for (const gap of [8, 16]) {
+          const selected = outcomes.flatMap((score) =>
+            score === "level"
+              ? levels.map((target) => ({ target, score }))
+              : [{ score }],
+          );
+          for (const option of selected) {
+            const c = contrast(report, { period, pair, gap, ...option }),
+              { panel, row } = c;
+            const i = levels.indexOf(option.target);
+            rows.push([
+              period,
+              panel.clips,
+              panel.issues,
+              gap,
+              c.gap.blocks,
+              pair,
+              i < 0 ? option.score : "brier-" + option.target,
+              Number(c.primary),
+              c.adjusted,
+              c.original,
+              row.improvement,
+              ...row.improvement_ci,
+              row.skill_pct,
+              ...(row.skill_ci_pct ?? ["", ""]),
+              ...row.omit_one_block,
+              row.wins,
+              row.ties,
+              row.losses,
+              i < 0 ? "" : panel.observed[i],
+              i < 0 ? "" : panel.methods[c.method].predicted[i],
+              i < 0 ? "" : panel.methods[c.base].predicted[i],
+              i < 0
+                ? ""
+                : (contributions(report, { period, pair }).values[i] ?? ""),
+              panel.cases_sha256,
+            ]);
+          }
+        }
+    return csv(rows);
+  }
+  function binCSV(report, period) {
+    if (!periods.includes(period)) throw new Error("Unknown period");
+    const rows = [
+      [
+        "period",
+        "method",
+        "level",
+        "left",
+        "right",
+        "cells",
+        "observed",
+        "probability_sum",
+        "brier_sum",
+      ],
+    ];
+    for (const method of ["raw", "global", "context"])
+      for (const target of levels)
+        for (const bin of calibration(report, { period, target }, method))
+          rows.push([
+            period,
+            method,
+            target,
+            bin.lo,
+            bin.hi,
+            bin.n,
+            bin.y,
+            bin.p,
+            bin.b,
+          ]);
+    return csv(rows);
+  }
+  return Object.freeze({
+    contributions,
+    comparisonCSV,
+    binCSV,
+    periods,
+    levels,
+    pairs,
+    outcomes,
+    read,
+    link,
+    contrast,
+    calibration,
+    intervals,
+    defaults,
+  });
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = PeakStats;
+/* Read-only evidence explorer. The forecast engine and private histories are
+   independent of these precomputed, checksum-verified tables. */
+const PeakStudy = (() => {
+  "use strict";
+  const $ = (id) => document.getElementById("ps-" + id);
+  const text = (id, s) => {
+    $(id).textContent = s;
+  };
+  const { periods, levels, pairs, contrast, intervals, calibration } =
+    PeakStats;
+  let api,
+    state,
+    report = null,
+    busy = false,
+    failed = false,
+    cn = false;
+  const tr = (en, zh) => (cn ? zh : en);
+  const comma = (n) => n.toLocaleString("en-US");
+  const names = (k) =>
+    ({
+      raw: tr("Original", "原模型"),
+      global: tr("Global fit", "整体修正"),
+      context: tr("History fit", "历史状态修正"),
+    })[k];
+  const period = (k) =>
+    ({
+      "jan-apr": tr("Jan–Apr", "1 至 4 月"),
+      "may-aug": tr("May–Aug", "5 至 8 月"),
+      sep: tr("September", "9 月"),
+    })[k];
+  const pairName = (pair) =>
+    pair.split("-vs-").map(names).join(tr(" vs ", " 对 "));
+  function number(v, d = 7) {
+    if (!Number.isFinite(v)) return "—";
+    if (v === 0) return "0";
+    return Math.abs(v) < 10 ** -d ? v.toExponential(3) : v.toFixed(d);
+  }
+  const pct = (v) =>
+    !Number.isFinite(v)
+      ? "—"
+      : v === 0 || v === 1
+        ? 100 * v + "%"
+        : number(100 * v, v < 0.01 || v > 0.99 ? 4 : 3) + "%";
+  function signed(v, d = 3) {
+    if (!Number.isFinite(v)) return "—";
+    if (!v) return "0";
+    return (v > 0 ? "+" : "−") + number(Math.abs(v), d);
+  }
+  const skill = (v) => (Number.isFinite(v) ? signed(v) + "%" : "—");
+  const range = (values) =>
+    values ? values.map((x) => skill(x)).join(tr(" to ", " 至 ")) : "—";
+  const loss = (v) => number(v, 8);
+  const reduction = (v) => signed(v, 8);
+  function options(id, rows, value) {
+    const sel = $(id);
+    sel.replaceChildren(
+      ...rows.map(([key, label]) => new Option(label, String(key))),
+    );
+    sel.value = String(value);
+  }
+  function controls() {
+    options(
+      "pair",
+      pairs.map((k) => [k, pairName(k)]),
+      state.pair,
+    );
+    options(
+      "score",
+      [
+        ["peak", tr("Peak · all levels", "峰值 · 全部阈值")],
+        ["level", tr("Peak · selected level", "峰值 · 单个阈值")],
+        ["point", tr("Hit at lead", "该时刻越线")],
+        ["by", tr("Hit by lead", "截至该时刻已越线")],
+        ["first", tr("First-hit time", "首次越线时间")],
+      ],
+      state.score,
+    );
+    options(
+      "gap",
+      [8, 16].map((h) => [h, h + tr(" hours", " 小时")]),
+      state.gap,
+    );
+    options(
+      "target",
+      levels.map((k) => [k, "VIL ≥ " + k]),
+      state.target,
+    );
+    options(
+      "method",
+      ["raw", "global", "context"].map((k) => [k, names(k)]),
+      state.bin,
+    );
+    document.querySelector(".ps-calibration").open = !!state.expanded;
+  }
+  function explanation() {
+    return {
+      peak: tr(
+        "Mean Brier score for reaching a level by +60 min, averaged over six levels.",
+        "一小时内至少越线一次的 Brier 误差，对六个阈值取平均。",
+      ),
+      level:
+        tr(
+          "Brier score for at least one hit by +60 min at VIL ≥ ",
+          "一小时内至少一次达到 VIL ≥ ",
+        ) +
+        state.target +
+        tr(".", " 的 Brier 误差。"),
+      point: tr(
+        "Brier score at each scan, averaged across 12 leads and six levels.",
+        "单帧越线的 Brier 误差，对 12 个时刻和六个阈值取平均。",
+      ),
+      by: tr(
+        "Brier score for any hit up to each lead, averaged across 12 leads and six levels.",
+        "截至各时刻至少越线一次的 Brier 误差，对 12 个时刻和六个阈值取平均。",
+      ),
+      first: tr(
+        "Squared errors summed over 12 first-hit times and no hit, averaged across levels.",
+        "首次越线时间的 13 类平方误差之和，含一小时内未越线，再对六个阈值取平均。",
+      ),
+    }[state.score];
+  }
+  function forest() {
+    const { entries, limit, percent } = intervals(report, state);
+    text("low", "−" + Number(limit.toPrecision(3)) + "%");
+    text("high", "+" + Number(limit.toPrecision(3)) + "%");
+    text("outcome", explanation());
+    for (const item of entries) {
+      const button = $("rows").querySelector(
+        '[data-period="' + item.period + '"]',
+      );
+      const { row, panel } = item;
+      button.setAttribute("aria-pressed", String(state.period === item.period));
+      const title = period(item.period);
+      const n = comma(panel.clips) + tr(" clips", " 个片段");
+      const dot =
+        row.skill_pct === null
+          ? ""
+          : `<i style="left:${percent(row.skill_pct)}%"></i>`;
+      const bar = row.skill_ci_pct
+        ? `<span style="left:${percent(row.skill_ci_pct[0])}%;right:${100 - percent(row.skill_ci_pct[1])}%"></span>`
+        : "";
+      const direction =
+        row.skill_ci_pct && row.skill_ci_pct[0] > 0
+          ? "better"
+          : row.skill_ci_pct && row.skill_ci_pct[1] < 0
+            ? "worse"
+            : "uncertain";
+      button.innerHTML = `<span class="ps-date"><b>${title}</b><small>${n}</small></span><span class="ps-line ${direction}" aria-hidden="true">${bar}${dot}</span><span class="ps-range"><b>${skill(row.skill_pct)}</b><small>${range(row.skill_ci_pct)}</small></span>`;
+    }
+  }
+  function facts() {
+    const {
+      period: key,
+      method,
+      base,
+      original,
+      adjusted,
+      primary,
+      row,
+      gap,
+      panel,
+    } = contrast(report, state);
+    text(
+      "meta",
+      primary
+        ? tr("Primary comparison", "主评测")
+        : tr("Exploratory comparison", "探索性比较"),
+    );
+    text(
+      "active",
+      (cn ? "2019 年 " + period(key) : period(key) + " 2019") +
+        " · " +
+        pairName(state.pair),
+    );
+    text("result", skill(row.skill_pct));
+    text("ci", tr("95% interval  ", "95% 区间  ") + range(row.skill_ci_pct));
+    const fmt = (x) => x.map(reduction).join(tr(" to ", " 至 "));
+    const pairs = [
+      [names(base), loss(original)],
+      [names(method), loss(adjusted)],
+      [tr("Absolute reduction", "误差减少量"), reduction(row.improvement)],
+      [tr("95% interval", "减少量 95% 区间"), fmt(row.improvement_ci)],
+      [tr("Omit one block", "逐组剔除后范围"), fmt(row.omit_one_block)],
+      [
+        tr("Clips better / tied / worse", "改善 / 持平 / 恶化"),
+        [row.wins, row.ties, row.losses].map(comma).join(" / "),
+      ],
+    ];
+    $("values").innerHTML = pairs
+      .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
+      .join("");
+    text(
+      "facts",
+      comma(panel.issues) +
+        tr(" issues across ", " 次预报，来自 ") +
+        gap.blocks +
+        tr(" blocks. Largest block ", " 个时间块。最大一组有 ") +
+        gap.largest_block +
+        tr(" clips.", " 个片段。"),
+    );
+  }
+  function table(headers, rows) {
+    const head = headers.map((h) => `<th scope="col">${h}</th>`).join("");
+    const body = rows
+      .map(
+        (items) =>
+          `<tr><th scope="row">${items[0]}</th>${items
+            .slice(1)
+            .map((v) => `<td>${v}</td>`)
+            .join("")}</tr>`,
+      )
+      .join("");
+    return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  }
+  function parts() {
+    const show = state.score === "level" || state.score === "peak";
+    $("parts").hidden = !show;
+    $("probes").classList.toggle("ps-level-only", !show);
+    if (!show) return;
+    $("all-levels").hidden = state.score === "peak";
+    const { values, scale } = PeakStats.contributions(report, state);
+    const suffix = tr(" pp", " 个百分点");
+    const net = contrast(report, { ...state, score: "peak" }).row.skill_pct;
+    text(
+      "parts-title",
+      tr("Peak error reduction by level", "各阈值对峰值误差降幅的贡献"),
+    );
+    text(
+      "parts-note",
+      period(state.period) +
+        " · " +
+        pairName(state.pair) +
+        tr(" · Total ", " · 合计 ") +
+        skill(net),
+    );
+    text(
+      "parts-axis",
+      tr("Scale ±", "刻度 ±") + Number(scale.toPrecision(3)) + suffix,
+    );
+    for (const [i, button] of [...$("bars").children].entries()) {
+      const value = values[i];
+      button.setAttribute("aria-pressed", String(state.target === levels[i]));
+      const size = Number.isFinite(value) ? (Math.abs(value) * 50) / scale : 0;
+      const start = value < 0 ? 50 - size : 50;
+      const direction = value < 0 ? "minus" : "plus";
+      const label = Number.isFinite(value) ? signed(value, 4) : "—";
+      button.innerHTML = `<span>≥ ${levels[i]}</span><span class="ps-track" aria-hidden="true"><i class="${direction}" style="left:${start}%;width:${size}%"></i></span><strong>${label}<span class="sr">${suffix}</span></strong>`;
+    }
+    text(
+      "parts-help",
+      tr(
+        "Select a level to see its interval. Bars show contributions in percentage points with the same scale across periods. They sum to the six-level reduction before rounding.",
+        "选择阈值可查看该档的区间。各时段共用刻度。每项以百分点表示，四舍五入前的总和等于六个阈值合计的误差相对降幅。",
+      ),
+    );
+  }
+  function probe() {
+    const { panel, gap, method } = contrast(report, state);
+    const k = levels.indexOf(state.target);
+    text(
+      "level-title",
+      tr("Hit by +60 min", "60 分钟内越线") +
+        " · " +
+        period(state.period) +
+        " · VIL ≥ " +
+        state.target,
+    );
+    text(
+      "level-note",
+      tr("Observed ", "实测频率 ") +
+        pct(panel.observed[k]) +
+        tr(" (", "（") +
+        comma(panel.coverage.hits[k]) +
+        " / " +
+        comma(panel.cells) +
+        tr(
+          " cell forecasts). A ratio near one checks only the overall mean.",
+          " 次格点预报）。比值接近 1 只说明均值接近。",
+        ),
+    );
+    $("table").innerHTML = table(
+      [
+        tr("Forecast", "方案"),
+        tr("Mean", "预测均值"),
+        tr("Mean / obs.", "预测 / 实测"),
+        "Brier",
+      ],
+      ["raw", "global", "context"].map((name) => {
+        const m = panel.methods[name];
+        return [
+          names(name),
+          pct(m.predicted[k]),
+          m.ratio[k] === null ? "—" : m.ratio[k].toFixed(3) + "×",
+          loss(m.brier[k]),
+        ];
+      }),
+    );
+    const level = contrast(report, { ...state, score: "level" }).row;
+    text(
+      "reduction",
+      pairName(state.pair) +
+        tr(" · Single-level reduction ", " · 本阈值误差相对降幅 ") +
+        skill(level.skill_pct) +
+        tr(" · 95% interval ", " · 95% 区间 ") +
+        range(level.skill_ci_pct),
+    );
+    const active = ["raw", "global", "context"].indexOf(method);
+    $("table").querySelectorAll("tbody tr")[active].classList.add("active");
+    text(
+      "rare",
+      tr("VIL ≥ ", "出现 VIL ≥ ") +
+        state.target +
+        tr(" occurred in ", " 的片段有 ") +
+        comma(panel.coverage.clips[k]) +
+        tr(" clips across ", " 个，分布在 ") +
+        panel.coverage.blocks[state.gap][k] +
+        tr(" of ", " / ") +
+        gap.blocks +
+        tr(" blocks.", " 个时间块中。") +
+        (panel.unsupported
+          ? tr(
+              " One observed peak had zero probability in the original law. Positive weights cannot restore that outcome.",
+              " 本时段全部预报中，有一次实测峰值在原模型中概率为零，正权重修正无法恢复该结果。",
+            )
+          : ""),
+    );
+    const bins = calibration(report, state, state.bin);
+    text(
+      "bins-note",
+      period(state.period) +
+        " · VIL ≥ " +
+        state.target +
+        tr(
+          " · Only populated bins are shown. The right edge belongs to the next bin except at 100%.",
+          " · 只列出非空分箱。除 100% 外，右端点属于下一箱。",
+        ),
+    );
+    $("bins").innerHTML = table(
+      [
+        tr("Bin", "分箱"),
+        tr("Cells", "格点数"),
+        tr("Predicted", "预测"),
+        tr("Observed", "实测"),
+      ],
+      bins
+        .filter((b) => b.n)
+        .map((b) => [
+          Number((100 * b.lo).toFixed(5)) +
+            "–" +
+            Number((100 * b.hi).toFixed(5)) +
+            "%",
+          comma(b.n),
+          pct(b.forecast),
+          pct(b.observed),
+        ]),
+    );
+  }
+  function render() {
+    if (!report) return;
+    forest();
+    facts();
+    parts();
+    probe();
+  }
+  function draw(chinese) {
+    cn = chinese;
+    if (!report) {
+      text(
+        "message",
+        failed
+          ? tr("Could not verify the peak tables.", "峰值评测数据校验失败。")
+          : tr("Checking the peak study tables…", "正在校验峰值评测数据…"),
+      );
+      return;
+    }
+    controls();
+    render();
+  }
+  function setup(adapter, query) {
+    api = adapter;
+    const initial = PeakStats.read(query);
+    state = initial.state;
+    $("invalid").hidden = !initial.invalid;
+    for (const level of levels) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.level = String(level);
+      button.onclick = () => {
+        state.target = level;
+        state.score = "level";
+        $("target").value = String(level);
+        $("score").value = "level";
+        render();
+      };
+      $("bars").append(button);
+    }
+    $("all-levels").onclick = () => {
+      state.score = "peak";
+      $("score").value = "peak";
+      render();
+      $("bars")
+        .querySelector('[aria-pressed="true"]')
+        .focus({ preventScroll: true });
+    };
+    for (const name of periods) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.period = name;
+      button.onclick = () => {
+        state.period = name;
+        render();
+      };
+      $("rows").append(button);
+    }
+    for (const [id, key] of [
+      ["pair", "pair"],
+      ["score", "score"],
+      ["gap", "gap"],
+      ["target", "target"],
+      ["method", "bin"],
+    ]) {
+      $(id).onchange = (ev) => {
+        state[key] =
+          typeof state[key] === "number"
+            ? Number(ev.target.value)
+            : ev.target.value;
+        render();
+      };
+    }
+    const bins = document.querySelector(".ps-calibration");
+    bins.ontoggle = () => {
+      state.expanded = Number(bins.open);
+    };
+    $("reset").onclick = () => {
+      state = PeakStats.defaults();
+      $("invalid").hidden = true;
+      draw(cn);
+    };
+    $("share").hidden = !["http:", "https:"].includes(location.protocol);
+    $("share").onclick = () =>
+      api.share(
+        PeakStats.link(location, { ...state, expanded: Number(bins.open) }, cn),
+      );
+    $("export").onclick = () =>
+      api.save(
+        "anviltrace-peak-comparisons.csv",
+        PeakStats.comparisonCSV(report),
+        "text/csv",
+      );
+    $("bins-csv").onclick = () =>
+      api.save(
+        "anviltrace-peak-bins-" + state.period + ".csv",
+        PeakStats.binCSV(report, state.period),
+        "text/csv",
+      );
+    $("retry").onclick = open;
+  }
+  async function open() {
+    if (!api || busy || report || !api.config.peakStudyBytes) return;
+    busy = true;
+    failed = false;
+    $("retry").hidden = true;
+    draw(cn);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 45000);
+    try {
+      const data = await api.asset("peak.avz", controller.signal);
+      const raw = await Frames.decompress(data, api.config.peakStudyBytes);
+      const parsed = JSON.parse(new TextDecoder().decode(raw));
+      if (
+        parsed.version !== 2 ||
+        parsed.fit !== api.config.peakFit ||
+        parsed.network !== api.config.model ||
+        periods.some((p) => parsed.panels[p]?.split !== p)
+      )
+        throw new Error("Peak study identity");
+      report = parsed;
+      draw(cn);
+      $("pending").hidden = true;
+      $("ready").hidden = false;
+    } catch {
+      report = null;
+      failed = true;
+      $("retry").hidden = false;
+      draw(cn);
+    } finally {
+      clearTimeout(timer);
+      busy = false;
+    }
+  }
+  return Object.freeze({ draw, setup, open });
 })();
 /* Study tables are built from checked issue scores. No computation in this
    view changes the neural network or any fitted probabilities. */
@@ -5905,7 +9175,10 @@ const StudyView = (() => {
   const all = (s) => Array.from(document.querySelectorAll(s));
   const config = JSON.parse($("config").textContent);
   const qs = new URLSearchParams(location.search);
-  const studyRoute = location.hash === "#study";
+  const peakStudyRoute = location.hash === "#peak-study";
+  const studyRoute = location.hash === "#study" || peakStudyRoute;
+  if (!config.peakStudyBytes)
+    for (const item of all("[data-ps-link]")) item.hidden = true;
   const levels = ViewsURL.levels;
   const pixels = Frames.pixels;
   const isCN = (qs.get("lang") || navigator.language)
@@ -5916,7 +9189,10 @@ const StudyView = (() => {
     state,
     invalid,
   } = ViewsURL.read(studyRoute ? new URLSearchParams() : qs, config);
-  $("view-alert").hidden = !invalid;
+  const peakOptions = ViewsURL.peak(
+    location.hash === "#peak" ? qs : new URLSearchParams(),
+  );
+  $("view-alert").hidden = !(invalid || peakOptions.invalid);
   $("dismiss-alert").onclick = () => {
     $("view-alert").hidden = true;
   };
@@ -5966,6 +9242,7 @@ const StudyView = (() => {
     ({ learned: -1, fixed: state.fixed, independent: 0, shared: 1 })[name];
   const status = (s) => {
     $("progress").textContent = s;
+    $("peak-status").textContent = s;
   };
   const timeAt = (frame) => {
     if (selection === -1) return "";
@@ -6059,20 +9336,35 @@ const StudyView = (() => {
     if (lastError) showError(lastError);
     sync();
     StudyView.draw(cn);
+    PeakStudy.draw(cn);
   }
   function tab() {
-    const section = ["study", "method"].includes(location.hash.slice(1))
-      ? location.hash.slice(1)
-      : "lab";
+    const section =
+      location.hash === "#peak-study"
+        ? config.peakStudyBytes
+          ? "peak-study"
+          : "study"
+        : ["study", "method", "peak"].includes(location.hash.slice(1))
+          ? location.hash.slice(1)
+          : "lab";
     for (const a of all("[data-tab]")) {
-      if (a.dataset.tab === section) a.setAttribute("aria-current", "page");
+      if (a.dataset.tab === (section === "peak-study" ? "peak" : section))
+        a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     }
     for (const page of all("[data-page]"))
       page.hidden = page.dataset.page !== section;
+    const issuePage = section === "lab" || section === "peak";
+    $("issue-tools").hidden = !issuePage;
+    $("peak-csv").hidden = section !== "peak";
+    $("peak-share").hidden =
+      section !== "peak" || !ViewsURL.available(location.protocol, selection);
+    $("save").hidden = section !== "lab";
+    $("save").open = false;
     if (parsed && section === "study") StudyView.open();
+    if (parsed && section === "peak-study") PeakStudy.open();
     if (section !== "lab") stop();
-    else if (parsed && !started) {
+    if (issuePage && parsed && !started) {
       started = true;
       startWorker();
       if (!manual) loadClip(initial);
@@ -6082,6 +9374,7 @@ const StudyView = (() => {
         status(tr("Choose a local history above", "请在上方导入历史帧"));
       }
     }
+    if (parsed && section === "peak") PeakView.draw();
     window.scrollTo(0, 0);
   }
   function replayCase(example, x, y) {
@@ -6140,6 +9433,7 @@ const StudyView = (() => {
         );
     }
     $("share").hidden = !ViewsURL.available(location.protocol, selection);
+    $("peak-share").hidden = $("peak").hidden || $("share").hidden;
     for (const b of all("[data-mode=truth]")) b.disabled = !future;
   }
   function showError(message) {
@@ -6163,6 +9457,8 @@ const StudyView = (() => {
             "本地推理失败。请检查浏览器 SIMD 支持并重试。",
           );
     $("loader").hidden = true;
+    PeakView.reset();
+    $("peak-status").textContent = "";
     stop();
   }
   function clearError() {
@@ -6171,6 +9467,7 @@ const StudyView = (() => {
     $("error").hidden = true;
   }
   function clear() {
+    PeakView.reset();
     generation++;
     spellCache = null;
     answer = null;
@@ -6473,6 +9770,7 @@ const StudyView = (() => {
       state.mode === "truth",
     );
     drawHistory();
+    PeakView.draw();
     if (!answer || doneRate !== rate(state.method)) return;
     const s = series();
     const j = state.lead - 1;
@@ -6620,10 +9918,11 @@ const StudyView = (() => {
     const source = selection === -1 ? "local" : config.cases[selection].id;
     return "anviltrace-" + source + "-" + state.origin;
   }
-  function showLink(url, study = false) {
+  function showLink(url, study = false, peak = false) {
     $("view-link").value = url;
     $("copy-status").textContent = "";
-    $("revisit-lab").hidden = study;
+    $("revisit-lab").hidden = study || peak;
+    $("revisit-peak").hidden = !peak;
     $("revisit-study").hidden = !study;
     $("revisit").showModal();
     $("view-link").focus();
@@ -7068,6 +10367,7 @@ const StudyView = (() => {
     $("detail-canvas"),
     $("any-map"),
     $("streak-map"),
+    $("peak-map"),
   ]) {
     const choose = (ev) => {
       const r = canvas.getBoundingClientRect();
@@ -7166,6 +10466,33 @@ const StudyView = (() => {
   window.addEventListener("hashchange", tab);
   window.matchMedia("(max-width: 640px)").addEventListener("change", sync);
   if (localOnly) selection = -1;
+  PeakView.setup(
+    {
+      tr,
+      state,
+      config,
+      cell,
+      sync,
+      save,
+      prefix,
+      lead: setLead,
+      read: () => ({
+        answer,
+        observed,
+        future,
+        selection,
+        available: !lastError && doneRate === rate(state.method),
+      }),
+      source: () => (selection < 0 ? "local" : config.cases[selection].id),
+      share: (options) =>
+        showLink(
+          ViewsURL.peakLink(location, config, selection, state, cn, options),
+          false,
+          true,
+        ),
+    },
+    peakOptions.state,
+  );
   tab();
   translate();
   // Start asynchronous work after the parser has finished the inline script.
@@ -7177,8 +10504,12 @@ const StudyView = (() => {
         save,
         config.studyBytes,
         replayCase,
-        studyRoute ? qs : new URLSearchParams(),
+        studyRoute && !peakStudyRoute ? qs : new URLSearchParams(),
         showLink,
+      );
+      PeakStudy.setup(
+        { asset, save, config, share: (url) => showLink(url, true) },
+        peakStudyRoute ? qs : new URLSearchParams(),
       );
       parsed = true;
       tab();
